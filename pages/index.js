@@ -50,6 +50,9 @@ export default function Home() {
           </Button>
         }
       >
+        <Box textAlign="center" sx={{ p: 2 }}>
+          <Button variant="contained" href="/studio.html">Open private image studio</Button>
+        </Box>
         <PrepareFile />
 
         <Box

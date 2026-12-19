@@ -1,5 +1,9 @@
 # did:meme
 
+## Private image studio
+
+Open [the offline studio](public/studio.html) in a browser to hide and recover a message or binary file with a shared key. See [instructions and limitations](studio/README.md). The older v2 demo below uses a different format and hardcoded credentials.
+
 What's new in v2?
 
 TLDR: DID Meme, is no longer a "DID Method".

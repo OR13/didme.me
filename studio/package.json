@@ -1,0 +1,17 @@
+{
+  "name": "did-meme-studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "npm run build && node --test test.js"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.8.0",
+    "@zxing/library": "0.23.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
+  }
+}

@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+  />
+  <title>did:meme · Image studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #17201c;
+      --paper: #f6f6f0;
+      --line: #d4d8d1;
+      --green: #c4f388;
+      --dim: #535e56;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 0 32px 50px;
+    }
+    header,
+    footer,
+    .row,
+    .tools,
+    .tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    strong {
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand svg {
+      width: 34px;
+    }
+    small,
+    .meta,
+    footer {
+      color: var(--dim);
+      font-size: 13px;
+    }
+    .meta {
+      font:
+        12px ui-monospace,
+        monospace;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      letter-spacing: -0.055em;
+      line-height: 1.1;
+      margin: 36px 0 12px;
+    }
+    p {
+      margin: 0;
+      color: var(--dim);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 36px;
+      margin: 30px 0;
+    }
+    button,
+    .download,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+      border-radius: 9px;
+    }
+    button,
+    .download {
+      cursor: pointer;
+      font-weight: 600;
+      background: transparent;
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+    }
+    button:hover,
+    .download:hover {
+      filter: brightness(0.93);
+      border-color: var(--ink);
+    }
+    :focus-visible {
+      outline: 3px solid #609242;
+      outline-offset: 3px;
+    }
+    .tabs {
+      background: #e3e6de;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tabs button {
+      flex: 1;
+      border: 0;
+    }
+    .tabs [aria-pressed='true'] {
+      background: var(--ink);
+      color: white;
+    }
+    #generator {
+      margin-bottom: 14px;
+    }
+    #make {
+      white-space: nowrap;
+      background: #fff;
+    }
+    #theme {
+      min-width: 0;
+    }
+    #drop {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1px dashed #899a89;
+      background: #e8ece1;
+      width: 100%;
+      min-height: 390px;
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 17px;
+    }
+    #drop.drag {
+      background: var(--green);
+    }
+    #drop svg {
+      width: 165px;
+      display: block;
+      margin: 0 auto 25px;
+    }
+    #drop small {
+      display: block;
+      margin-top: 6px;
+      font-weight: 400;
+    }
+    #preview {
+      max-width: 100%;
+      max-height: 480px;
+      object-fit: contain;
+      display: block;
+      box-shadow: 0 5px 20px #2222;
+    }
+    #coverInfo {
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    label,
+    .label {
+      font-weight: 650;
+      display: block;
+      margin: 18px 0 7px;
+      font-size: 14px;
+    }
+    input,
+    textarea,
+    select {
+      width: 100%;
+      min-width: 0;
+      background: #fff;
+      border: 1px solid #bec6be;
+      padding: 12px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+    input[type='file'] {
+      font-size: 13px;
+    }
+    .tools button {
+      padding: 6px 0;
+      border: 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 13px;
+    }
+    #key {
+      font:
+        14px ui-monospace,
+        monospace;
+    }
+    #jpeg {
+      background: #fff;
+      margin-top: 8px;
+    }
+    #go,
+    .download {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--green);
+      border-color: #98bf69;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 14px;
+      margin-top: 19px;
+    }
+    #go:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    #status {
+      margin-top: 12px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .error {
+      color: #a52a19;
+    }
+    #result {
+      background: white;
+      border: 1px solid var(--line);
+      padding: 16px;
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow: auto;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 18px 0;
+      align-items: start;
+    }
+    footer p {
+      max-width: 710px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 740px) {
+      main {
+        padding: 0 18px 30px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #drop {
+        min-height: 210px;
+      }
+      #drop svg {
+        width: 100px;
+        margin-bottom: 12px;
+      }
+      header {
+        padding: 15px 0;
+      }
+      h1 {
+        margin-top: 24px;
+      }
+      #preview {
+        max-height: 260px;
+      }
+      footer {
+        flex-wrap: wrap;
+      }
+    }
+
+    #examples {
+      background: var(--ink);
+      color: white;
+      white-space: nowrap;
+    }
+    #lab {
+      width: min(960px, 96vw);
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 26px;
+      max-height: 94dvh;
+    }
+    #lab::backdrop {
+      background: #14221adb;
+    }
+    #lab h2 {
+      letter-spacing: -0.045em;
+      font-size: 28px;
+      margin: 0;
+    }
+    #lab .grid {
+      margin: 16px 0;
+      gap: 24px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #demoCanvas {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    #summary {
+      white-space: pre-wrap;
+      max-height: 105px;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      background: #e4efd9;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 8px 0;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    #summary:empty {
+      display: none;
+    }
+    .testline {
+      font-size: 14px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .testline b {
+      color: #20633d;
+    }
+    .testline b.error {
+      color: #922114;
+    }
+    #demoMessage {
+      min-height: 64px;
+    }
+    #again {
+      background: var(--green);
+      white-space: nowrap;
+    }
+    #demoStatus {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    #lab .download {
+      margin-top: 10px;
+      padding: 9px 4px;
+      font-size: 13px;
+      background: white;
+      border-color: var(--line);
+    }
+    #lab select {
+      background: white;
+    }
+    #lab .tools {
+      flex-wrap: wrap;
+    }
+    @media (max-width: 740px) {
+      #lab {
+        padding: 16px;
+      }
+      #lab .grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+      #lab h2 {
+        font-size: 21px;
+      }
+      #lab #options {
+        flex-wrap: wrap;
+      }
+      #again {
+        width: 100%;
+      }
+      header .meta {
+        display: none;
+      }
+      #examples {
+        font-size: 13px;
+        padding: 8px;
+      }
+      #demoCanvas {
+        width: min(100%, 280px);
+        margin: 0 auto 8px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#17201c" />
+          <path
+            fill="#c4f388"
+            d="M6 8h5v5H6zm15 0h5v5h-5zM6 17h5v4H6zm15 0h5v4h-5zM11 21h10v4H11z"
+          /></svg
+        ><strong>did:meme</strong>
+      </div>
+      <div class="row">
+        <span class="meta">● Local only</span
+        ><button id="examples">Try random examples</button>
+      </div>
+    </header>
+    <h1 id="title">Hide a secret in an image</h1>
+    <p id="intro">
+      Share the image and send the key separately. Nothing leaves this browser.
+    </p>
+    <div class="grid">
+      <section>
+        <div class="row" id="generator">
+          <select id="theme" aria-label="Landscape palette">
+            <option>Sunset lake</option>
+            <option>Alpine mist</option>
+            <option>Moonrise</option>
+          </select>
+          <button id="make">Generate cover</button>
+        </div>
+        <button id="drop">
+          <span id="empty">
+            <svg viewBox="0 0 180 126" aria-hidden="true">
+              <g stroke="#17201c" stroke-width="2.5" stroke-linejoin="round">
+                <rect
+                  x="26"
+                  y="19"
+                  width="118"
+                  height="88"
+                  rx="9"
+                  fill="#fff"
+                  transform="rotate(-10 85 63)"
+                />
+                <g transform="rotate(7 94 64)">
+                  <rect
+                    x="37"
+                    y="20"
+                    width="118"
+                    height="88"
+                    rx="9"
+                    fill="#c4f388"
+                  />
+                  <circle cx="70" cy="46" r="10" fill="#fff" />
+                  <path
+                    d="M38 89 71 65 92 81 116 53 154 86V100Q154 108 146 108H46Q38 108 38 100Z"
+                    fill="#526e54"
+                  />
+                  <path d="m66 108 38-32 33 32" fill="#17201c" />
+                </g>
+                <circle cx="146" cy="95" r="21" fill="white" />
+                <path d="M146 84v22m-11-11h22" />
+              </g>
+            </svg>
+            Choose an image or drop it here<small
+              >PNG, JPEG or WebP · up to 20 MB</small
+            ></span
+          >
+          <canvas id="preview" hidden></canvas>
+        </button>
+        <input
+          id="cover"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+        />
+        <p class="meta" id="coverInfo">
+          Generate an 896 × 896 cover or choose your own image.
+        </p>
+      </section>
+      <section>
+        <div class="tabs">
+          <button id="hide" aria-pressed="true">Hide</button
+          ><button id="reveal" aria-pressed="false">Reveal</button>
+        </div>
+        <div id="payload">
+          <label for="kind">Content</label
+          ><select id="kind">
+            <option>Message</option>
+            <option>Public key</option>
+            <option>Signature</option>
+            <option>Ciphertext</option>
+            <option>Binary</option>
+          </select>
+          <div id="textBox">
+            <label for="message">Secret message</label
+            ><textarea
+              id="message"
+              placeholder="Type a message…"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+            <div class="meta" id="count"></div>
+          </div>
+          <div id="fileBox" hidden>
+            <label for="file">Payload file</label
+            ><input type="file" id="file" /><small
+              >Up to 3,407 bytes. Keep private keys off shared images.</small
+            >
+          </div>
+        </div>
+        <label for="key">Shared key or passphrase</label>
+        <div class="row">
+          <input
+            type="password"
+            id="key"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="Enter your secret"
+          /><button id="show">Show</button>
+        </div>
+        <div class="tools">
+          <button id="generate">Generate 256-bit key</button
+          ><button id="copy">Copy secret</button>
+        </div>
+        <small id="hint"
+          >Save your key before closing. Use a long, unique passphrase if you
+          choose your own.</small
+        >
+        <button id="go">Hide &amp; verify</button>
+        <p id="status" role="status"></p>
+        <div id="result" hidden>
+          <b id="label"></b>
+          <pre id="content" hidden></pre>
+          <a class="download" id="download">Download PNG</a
+          ><a class="download" id="jpeg" hidden download="meme.jpg"
+            >Download JPEG</a
+          >
+        </div>
+      </section>
+    </div>
+    <footer>
+      <p>
+        Experimental · Hidden data may be detectable. Cropping and resizing can
+        prevent recovery. Send the original PNG whenever possible. A recovered
+        label describes the sender’s choice and does not verify a signature.
+      </p>
+      <button id="reset">Clear all</button>
+    </footer>
+  </main>
+  <dialog id="lab" aria-labelledby="labTitle">
+    <div class="row">
+      <h2 id="labTitle">Test a hidden payload</h2>
+      <button id="dismiss" autofocus>Close</button>
+    </div>
+    <p>
+      Every example uses a new landscape and fresh keys. All checks run locally.
+    </p>
+    <div class="grid">
+      <section>
+        <canvas
+          id="demoCanvas"
+          hidden
+          aria-label="Generated cover with embedded sample"
+        ></canvas>
+        <div id="demoSize" class="meta"></div>
+        <div class="row">
+          <a class="download" hidden id="demoPng" download="example.png"></a>
+          <a class="download" hidden id="demoJpg" download="example.jpg"></a>
+        </div>
+      </section>
+      <section>
+        <div class="row" id="options">
+          <select id="scenario" aria-label="Example type">
+            <option value="kem">ML-KEM-768 · Encrypted message</option>
+            <option value="sign">ML-DSA-65 · Signature</option>
+            <option value="kemKey">ML-KEM-768 · Public key</option>
+            <option value="dsaKey">ML-DSA-65 · Public key</option>
+            <option value="full">Maximum size · Random bytes</option>
+          </select>
+          <button id="again">Randomize</button>
+        </div>
+        <div id="demoText">
+          <label for="demoMessage">Example message</label>
+          <textarea
+            id="demoMessage"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+          <div class="tools">
+            <span class="meta" id="demoCount"></span
+            ><button id="custom">Run my message</button>
+          </div>
+        </div>
+        <div id="demoResults" hidden>
+          <p id="summary"></p>
+          <div id="report"></div>
+          <div class="tools">
+            <label for="demoKey">Shared image key</label
+            ><button id="retest">Repeat tests</button>
+          </div>
+          <div class="row">
+            <input
+              id="demoKey"
+              type="password"
+              readonly
+              autocomplete="off"
+            /><button id="seeKey">Show</button
+            ><button id="copyDemo">Copy</button>
+          </div>
+        </div>
+        <p role="status" id="demoStatus"></p>
+      </section>
+    </div>
+    <small
+      >Use the shared key in Reveal to recover the embedded file. Example
+      recipient keys are temporary. Closing or replacing this example discards
+      them, so you cannot decrypt its inner ciphertext later.</small
+    >
+  </dialog>
+  <script>
+    /*BUNDLE*/
+  </script>
+</html>

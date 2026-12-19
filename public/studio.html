@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src blob: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
+  />
+  <title>did:meme · Image studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #17201c;
+      --paper: #f6f6f0;
+      --line: #d4d8d1;
+      --green: #c4f388;
+      --dim: #535e56;
+    }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1080px;
+      margin: auto;
+      padding: 0 32px 50px;
+    }
+    header,
+    footer,
+    .row,
+    .tools,
+    .tabs {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    strong {
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand svg {
+      width: 34px;
+    }
+    small,
+    .meta,
+    footer {
+      color: var(--dim);
+      font-size: 13px;
+    }
+    .meta {
+      font:
+        12px ui-monospace,
+        monospace;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      letter-spacing: -0.055em;
+      line-height: 1.1;
+      margin: 36px 0 12px;
+    }
+    p {
+      margin: 0;
+      color: var(--dim);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 36px;
+      margin: 30px 0;
+    }
+    button,
+    .download,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      color: inherit;
+      border-radius: 9px;
+    }
+    button,
+    .download {
+      cursor: pointer;
+      font-weight: 600;
+      background: transparent;
+      border: 1px solid var(--line);
+      padding: 10px 14px;
+    }
+    button:hover,
+    .download:hover {
+      filter: brightness(0.93);
+      border-color: var(--ink);
+    }
+    :focus-visible {
+      outline: 3px solid #609242;
+      outline-offset: 3px;
+    }
+    .tabs {
+      background: #e3e6de;
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .tabs button {
+      flex: 1;
+      border: 0;
+    }
+    .tabs [aria-pressed='true'] {
+      background: var(--ink);
+      color: white;
+    }
+    #generator {
+      margin-bottom: 14px;
+    }
+    #make {
+      white-space: nowrap;
+      background: #fff;
+    }
+    #theme {
+      min-width: 0;
+    }
+    #drop {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1px dashed #899a89;
+      background: #e8ece1;
+      width: 100%;
+      min-height: 390px;
+      padding: 26px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 17px;
+    }
+    #drop.drag {
+      background: var(--green);
+    }
+    #drop svg {
+      width: 165px;
+      display: block;
+      margin: 0 auto 25px;
+    }
+    #drop small {
+      display: block;
+      margin-top: 6px;
+      font-weight: 400;
+    }
+    #preview {
+      max-width: 100%;
+      max-height: 480px;
+      object-fit: contain;
+      display: block;
+      box-shadow: 0 5px 20px #2222;
+    }
+    #coverInfo {
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    label,
+    .label {
+      font-weight: 650;
+      display: block;
+      margin: 18px 0 7px;
+      font-size: 14px;
+    }
+    input,
+    textarea,
+    select {
+      width: 100%;
+      min-width: 0;
+      background: #fff;
+      border: 1px solid #bec6be;
+      padding: 12px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+    input[type='file'] {
+      font-size: 13px;
+    }
+    .tools button {
+      padding: 6px 0;
+      border: 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 13px;
+    }
+    #key {
+      font:
+        14px ui-monospace,
+        monospace;
+    }
+    #jpeg {
+      background: #fff;
+      margin-top: 8px;
+    }
+    #go,
+    .download {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--green);
+      border-color: #98bf69;
+      color: var(--ink);
+      text-decoration: none;
+      padding: 14px;
+      margin-top: 19px;
+    }
+    #go:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    #status {
+      margin-top: 12px;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .error {
+      color: #a52a19;
+    }
+    #result {
+      background: white;
+      border: 1px solid var(--line);
+      padding: 16px;
+      border-radius: 12px;
+      overflow-wrap: anywhere;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow: auto;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 18px 0;
+      align-items: start;
+    }
+    footer p {
+      max-width: 710px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 740px) {
+      main {
+        padding: 0 18px 30px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #drop {
+        min-height: 210px;
+      }
+      #drop svg {
+        width: 100px;
+        margin-bottom: 12px;
+      }
+      header {
+        padding: 15px 0;
+      }
+      h1 {
+        margin-top: 24px;
+      }
+      #preview {
+        max-height: 260px;
+      }
+      footer {
+        flex-wrap: wrap;
+      }
+    }
+
+    #examples {
+      background: var(--ink);
+      color: white;
+      white-space: nowrap;
+    }
+    #lab {
+      width: min(960px, 96vw);
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 26px;
+      max-height: 94dvh;
+    }
+    #lab::backdrop {
+      background: #14221adb;
+    }
+    #lab h2 {
+      letter-spacing: -0.045em;
+      font-size: 28px;
+      margin: 0;
+    }
+    #lab .grid {
+      margin: 16px 0;
+      gap: 24px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #demoCanvas {
+      display: block;
+      width: 100%;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    #summary {
+      white-space: pre-wrap;
+      max-height: 105px;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      background: #e4efd9;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 8px 0;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    #summary:empty {
+      display: none;
+    }
+    .testline {
+      font-size: 14px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .testline b {
+      color: #20633d;
+    }
+    .testline b.error {
+      color: #922114;
+    }
+    #demoMessage {
+      min-height: 64px;
+    }
+    #again {
+      background: var(--green);
+      white-space: nowrap;
+    }
+    #demoStatus {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    #lab .download {
+      margin-top: 10px;
+      padding: 9px 4px;
+      font-size: 13px;
+      background: white;
+      border-color: var(--line);
+    }
+    #lab select {
+      background: white;
+    }
+    #lab .tools {
+      flex-wrap: wrap;
+    }
+    @media (max-width: 740px) {
+      #lab {
+        padding: 16px;
+      }
+      #lab .grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+      }
+      #lab h2 {
+        font-size: 21px;
+      }
+      #lab #options {
+        flex-wrap: wrap;
+      }
+      #again {
+        width: 100%;
+      }
+      header .meta {
+        display: none;
+      }
+      #examples {
+        font-size: 13px;
+        padding: 8px;
+      }
+      #demoCanvas {
+        width: min(100%, 280px);
+        margin: 0 auto 8px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#17201c" />
+          <path
+            fill="#c4f388"
+            d="M6 8h5v5H6zm15 0h5v5h-5zM6 17h5v4H6zm15 0h5v4h-5zM11 21h10v4H11z"
+          /></svg
+        ><strong>did:meme</strong>
+      </div>
+      <div class="row">
+        <span class="meta">● Local only</span
+        ><button id="examples">Try random examples</button>
+      </div>
+    </header>
+    <h1 id="title">Hide a secret in an image</h1>
+    <p id="intro">
+      Share the image and send the key separately. Nothing leaves this browser.
+    </p>
+    <div class="grid">
+      <section>
+        <div class="row" id="generator">
+          <select id="theme" aria-label="Landscape palette">
+            <option>Sunset lake</option>
+            <option>Alpine mist</option>
+            <option>Moonrise</option>
+          </select>
+          <button id="make">Generate cover</button>
+        </div>
+        <button id="drop">
+          <span id="empty">
+            <svg viewBox="0 0 180 126" aria-hidden="true">
+              <g stroke="#17201c" stroke-width="2.5" stroke-linejoin="round">
+                <rect
+                  x="26"
+                  y="19"
+                  width="118"
+                  height="88"
+                  rx="9"
+                  fill="#fff"
+                  transform="rotate(-10 85 63)"
+                />
+                <g transform="rotate(7 94 64)">
+                  <rect
+                    x="37"
+                    y="20"
+                    width="118"
+                    height="88"
+                    rx="9"
+                    fill="#c4f388"
+                  />
+                  <circle cx="70" cy="46" r="10" fill="#fff" />
+                  <path
+                    d="M38 89 71 65 92 81 116 53 154 86V100Q154 108 146 108H46Q38 108 38 100Z"
+                    fill="#526e54"
+                  />
+                  <path d="m66 108 38-32 33 32" fill="#17201c" />
+                </g>
+                <circle cx="146" cy="95" r="21" fill="white" />
+                <path d="M146 84v22m-11-11h22" />
+              </g>
+            </svg>
+            Choose an image or drop it here<small
+              >PNG, JPEG or WebP · up to 20 MB</small
+            ></span
+          >
+          <canvas id="preview" hidden></canvas>
+        </button>
+        <input
+          id="cover"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+        />
+        <p class="meta" id="coverInfo">
+          Generate an 896 × 896 cover or choose your own image.
+        </p>
+      </section>
+      <section>
+        <div class="tabs">
+          <button id="hide" aria-pressed="true">Hide</button
+          ><button id="reveal" aria-pressed="false">Reveal</button>
+        </div>
+        <div id="payload">
+          <label for="kind">Content</label
+          ><select id="kind">
+            <option>Message</option>
+            <option>Public key</option>
+            <option>Signature</option>
+            <option>Ciphertext</option>
+            <option>Binary</option>
+          </select>
+          <div id="textBox">
+            <label for="message">Secret message</label
+            ><textarea
+              id="message"
+              placeholder="Type a message…"
+              spellcheck="false"
+              autocomplete="off"
+            ></textarea>
+            <div class="meta" id="count"></div>
+          </div>
+          <div id="fileBox" hidden>
+            <label for="file">Payload file</label
+            ><input type="file" id="file" /><small
+              >Up to 3,407 bytes. Keep private keys off shared images.</small
+            >
+          </div>
+        </div>
+        <label for="key">Shared key or passphrase</label>
+        <div class="row">
+          <input
+            type="password"
+            id="key"
+            autocomplete="off"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="Enter your secret"
+          /><button id="show">Show</button>
+        </div>
+        <div class="tools">
+          <button id="generate">Generate 256-bit key</button
+          ><button id="copy">Copy secret</button>
+        </div>
+        <small id="hint"
+          >Save your key before closing. Use a long, unique passphrase if you
+          choose your own.</small
+        >
+        <button id="go">Hide &amp; verify</button>
+        <p id="status" role="status"></p>
+        <div id="result" hidden>
+          <b id="label"></b>
+          <pre id="content" hidden></pre>
+          <a class="download" id="download">Download PNG</a
+          ><a class="download" id="jpeg" hidden download="meme.jpg"
+            >Download JPEG</a
+          >
+        </div>
+      </section>
+    </div>
+    <footer>
+      <p>
+        Experimental · Hidden data may be detectable. Cropping and resizing can
+        prevent recovery. Send the original PNG whenever possible. A recovered
+        label describes the sender’s choice and does not verify a signature.
+      </p>
+      <button id="reset">Clear all</button>
+    </footer>
+  </main>
+  <dialog id="lab" aria-labelledby="labTitle">
+    <div class="row">
+      <h2 id="labTitle">Test a hidden payload</h2>
+      <button id="dismiss" autofocus>Close</button>
+    </div>
+    <p>
+      Every example uses a new landscape and fresh keys. All checks run locally.
+    </p>
+    <div class="grid">
+      <section>
+        <canvas
+          id="demoCanvas"
+          hidden
+          aria-label="Generated cover with embedded sample"
+        ></canvas>
+        <div id="demoSize" class="meta"></div>
+        <div class="row">
+          <a class="download" hidden id="demoPng" download="example.png"></a>
+          <a class="download" hidden id="demoJpg" download="example.jpg"></a>
+        </div>
+      </section>
+      <section>
+        <div class="row" id="options">
+          <select id="scenario" aria-label="Example type">
+            <option value="kem">ML-KEM-768 · Encrypted message</option>
+            <option value="sign">ML-DSA-65 · Signature</option>
+            <option value="kemKey">ML-KEM-768 · Public key</option>
+            <option value="dsaKey">ML-DSA-65 · Public key</option>
+            <option value="full">Maximum size · Random bytes</option>
+          </select>
+          <button id="again">Randomize</button>
+        </div>
+        <div id="demoText">
+          <label for="demoMessage">Example message</label>
+          <textarea
+            id="demoMessage"
+            rows="2"
+            spellcheck="false"
+            autocomplete="off"
+          ></textarea>
+          <div class="tools">
+            <span class="meta" id="demoCount"></span
+            ><button id="custom">Run my message</button>
+          </div>
+        </div>
+        <div id="demoResults" hidden>
+          <p id="summary"></p>
+          <div id="report"></div>
+          <div class="tools">
+            <label for="demoKey">Shared image key</label
+            ><button id="retest">Repeat tests</button>
+          </div>
+          <div class="row">
+            <input
+              id="demoKey"
+              type="password"
+              readonly
+              autocomplete="off"
+            /><button id="seeKey">Show</button
+            ><button id="copyDemo">Copy</button>
+          </div>
+        </div>
+        <p role="status" id="demoStatus"></p>
+      </section>
+    </div>
+    <small
+      >Use the shared key in Reveal to recover the embedded file. Example
+      recipient keys are temporary. Closing or replacing this example discards
+      them, so you cannot decrypt its inner ciphertext later.</small
+    >
+  </dialog>
+  <script>
+    (()=>{function xe(t){return t instanceof Uint8Array||ArrayBuffer.isView(t)&&t.constructor.name==="Uint8Array"&&"BYTES_PER_ELEMENT"in t&&t.BYTES_PER_ELEMENT===1}var Qt=t=>t?`"${t}" `:"",Ye=(t,n)=>Object.prototype.hasOwnProperty.call(t,n);function At(t,n=""){if(typeof t!="number")throw new TypeError(Qt(n)+"expected number, got "+typeof t);if(!Number.isSafeInteger(t)||t<0)throw new RangeError(Qt(n)+"expected integer >= 0, got "+t);return t}function be(t,n="outputLen"){if(At(t,n),t>=2**29)throw new RangeError(Qt(n)+"expected fewer than 2^29 bytes");return t}function Ae(t,n=""){if(typeof t!="boolean")throw new TypeError(Qt(n)+"expected boolean, got type="+typeof t);return t}function ot(t,n,r=""){if(xe(t)&&(n===void 0||t.length===n))return t;n!==void 0&&At(n,"length");let e=xe(t),o=n!==void 0?` of length ${n}`:"",i=e?`length=${t.length}`:`type=${typeof t}`,a=Qt(r)+"expected Uint8Array"+o+", got "+i;throw e?new RangeError(a):new TypeError(a)}function En(t){if(typeof t!="function"||typeof t.create!="function")throw new TypeError("expected hash wrapped by utils.createHasher");if(Object.prototype.hasOwnProperty.call(t,"tupleMode")&&t.tupleMode)throw new TypeError("expected a byte-stream hash");if(At(t.outputLen),At(t.blockLen),t.outputLen<1||t.blockLen<1)throw new Error("hash blockLen / outputLen must be >= 1")}var Mr=(t,n)=>{if(t===null||typeof t!="object"||Array.isArray(t)||Object.prototype.toString.call(t)!=="[object Object]")throw new TypeError(Qt(n==="object"?"":n)+"expected object, got type="+typeof t)},Mn=(t,n)=>{if(Mr(t,n),ArrayBuffer.isView(t))throw new TypeError(`"${n}" expected object, got ArrayBuffer view`);if(Ye(t,"__proto__"))throw new TypeError(`"${n}.__proto__" is not allowed`)};function Yt(t,n=!0){if(n!==!0&&n!==!1)throw new TypeError('"checkFinished" expected boolean, got type='+typeof n);if(t.destroyed)throw new Error("hash was destroyed");if(n&&t.finished)throw new Error("digest() was already called")}function Ve(t,n){ot(t,void 0,"output");let r=n.outputLen;if(!(t.length>=r))throw new RangeError('"output" expected length >= '+r)}function Jt(t){return new Int32Array(t.buffer,t.byteOffset,Math.floor(t.byteLength/4))}function Er(...t){for(let n=0;n<t.length;n++)t[n].fill(0)}var ce=new Uint8Array(new Uint32Array([287454020]).buffer)[0]===68;function kr(t){return t<<24&4278190080|t<<8&16711680|t>>>8&65280|t>>>24&255}function _r(t){for(let n=0;n<t.length;n++)t[n]=kr(t[n]);return t}var vt=ce?t=>t:_r,Ir=typeof Uint8Array.from([]).toHex=="function"&&typeof Uint8Array.fromHex=="function",Sr=Array.from({length:256},(t,n)=>n.toString(16).padStart(2,"0"));function kn(t){if(ot(t),Ir)return t.toHex();let n=[],r="";for(let e of t)n.push(Sr[e]),n.length===4096&&(r+=n.join(""),n.length=0);return r+n.join("")}function Ze(...t){let n=0;for(let e=0;e<t.length;e++){let o=t[e];ot(o),n+=o.length}let r=new Uint8Array(n);for(let e=0,o=0;e<t.length;e++){let i=t[e];r.set(i,o),o+=i.length}return r}function _n(t,n,r="opts",e=[]){Mn(t,"defaults"),n!==void 0&&Mn(n,r);let o=Object.assign(Object.create(null),t,n);if(n===void 0)return o;let i=Object.getPrototypeOf(n);if((i===Object.prototype||i===null)&&Object.getOwnPropertyNames(n).length===Object.keys(n).length)return o;for(let a of e.concat(Object.keys(t)))if(Ye(n,a))Object.prototype.propertyIsEnumerable.call(n,a)||(o[a]=n[a]);else if(a in n){for(let c=i;c!==null;c=Object.getPrototypeOf(c))if(Ye(c,a)){if(c===Object.prototype)break;throw new TypeError(`"${a}" option must be an own property`)}}return o}function Or(t,n){try{return be(t.outputLen),t.update(n).digest()}catch(r){throw t.destroy(),r}}function In(t){let n;try{return n=new Uint8Array(be(t.outputLen)),t.digestInto(n),n}catch(r){throw n&&Er(n),t.destroy(),r}}function Sn(t,n,r,e=!1){let o=Uint8Array.prototype,i=Object.getPrototypeOf,a=ArrayBuffer.isView,c=Object.prototype.hasOwnProperty,s=Object.getOwnPropertyDescriptor(i(o),Symbol.toStringTag).get;return Object.freeze(Object.assign((f,l)=>e&&l!==void 0||!a(f)||i(f)!==o||s.call(f)!=="Uint8Array"||c.call(f,"length")||c.call(f,"buffer")||c.call(f,"byteOffset")||c.call(f,"byteLength")||f.length>n?t(f,l):r(f,f.length),t))}function On(t,n,r){let e=n(void 0);return t.outputLen=e.outputLen,t.blockLen=e.blockLen,t.canXOF=e.canXOF,t.create=o=>n(o),r&&Object.assign(t,r),Object.freeze(t)}function Tn(t,n){return On((e,o)=>{let i=t(o);try{return i.update(e).digest()}catch(a){throw i.destroy(),a}},t,n)}function jn(t,n){return On((e,o)=>Or(t(o),e),t,n)}function Cn(t=32){At(t,"bytesLength");let n=typeof globalThis=="object"?globalThis.crypto:null;if(typeof n?.getRandomValues!="function")throw new Error("crypto.getRandomValues must be defined");if(t>65536)throw new RangeError(`"bytesLength" expected <= 65536, got ${t}`);return n.getRandomValues(new Uint8Array(t))}var Xe=t=>({oid:Uint8Array.from([6,9,96,134,72,1,101,3,4,2,t])});var ve=(()=>{let t=new Int32Array(48);for(let n=0,r=1;n<24;n++)for(let e=0;e<7;e++)r=(r<<1^(r>>7)*113)&255,r&2&&(e===0?t[n]^=1:t[n+24]^=1<<(1<<e-1)-1);return t})(),Ln=new Int32Array(50),E=(t,n)=>t<<n|t>>>32-n;function Je(t,n){let r=Ln,e,o,i,a,c,s,u,f,l,h,d,m,v,_,j,M,I,S,D,U,P,g,w,b,A,x;o=t[0]^t[10]^t[20]^t[30]^t[40],i=t[1]^t[11]^t[21]^t[31]^t[41],a=t[2]^t[12]^t[22]^t[32]^t[42],c=t[3]^t[13]^t[23]^t[33]^t[43],s=t[4]^t[14]^t[24]^t[34]^t[44],u=t[5]^t[15]^t[25]^t[35]^t[45],f=t[6]^t[16]^t[26]^t[36]^t[46],l=t[7]^t[17]^t[27]^t[37]^t[47],h=t[8]^t[18]^t[28]^t[38]^t[48],d=t[9]^t[19]^t[29]^t[39]^t[49];let V=24-n;for(let L=V&-2;L<24;L++){if(L<V)r.set(t);else{let y=t,p=r;m=E(c,1)^h,v=a^d,_=E(u,1)^o,j=s^i,M=E(l,1)^a,I=f^c,S=E(d,1)^s,D=h^u,U=E(i,1)^f,P=o^l,g=y[0]^m,w=E(y[12]^_,22),b=E(y[25]^I,22),A=E(y[37]^D,11),x=E(y[48]^U,7),e=g^w&b^ve[L],p[0]=e,o=e,e=w^~b&A,p[2]=e,a=e,e=~b^(A|x),p[4]=e,s=e,e=A^x&g,p[6]=e,f=e,e=x^(g|w),p[8]=e,h=e,g=E(y[6]^S,14),w=E(y[18]^U,10),b=E(y[21]^v,2),A=E(y[33]^j,23),x=E(y[45]^I,31),e=g^w&b,p[10]=e,o^=e,e=w^(b|A),p[12]=e,a^=e,e=b^(~A|x),p[14]=e,s^=e,e=A^x&g,p[16]=e,f^=e,e=x^(g|w),p[18]=e,h^=e,g=E(y[3]^j,1),w=E(y[14]^M,3),b=E(y[27]^D,13),A=E(y[38]^U,4),x=E(y[40]^m,9),e=g^w&b,p[20]=e,o^=e,e=w^(b|A),p[22]=e,a^=e,e=b^A&x,p[24]=e,s^=e,e=A^(x|~g),p[26]=e,f^=e,e=x^(g|w),p[28]=e,h^=e,g=E(y[9]^P,14),w=E(y[10]^m,18),b=E(y[22]^_,5),A=E(y[35]^I,8),x=E(y[46]^S,28),e=g^(w|b),p[30]=e,o^=e,e=w^b&~A,p[32]=e,a^=e,e=b^A&x,p[34]=e,s^=e,e=A^(x|g),p[36]=e,f^=e,e=x^g&w,p[38]=e,h^=e,g=E(y[4]^M,31),w=E(y[17]^D,28),b=E(y[29]^P,20),A=E(y[31]^v,21),x=E(y[42]^_,1),e=g^w&b,p[40]=e,o^=e,e=w^(b|~A),p[42]=e,a^=e,e=b^(A|x),p[44]=e,s^=e,e=A^x&g,p[46]=e,f^=e,e=x^(g|w),p[48]=e,h^=e,g=y[1]^v,w=E(y[13]^j,22),b=E(y[24]^M,21),A=E(y[36]^S,10),x=E(y[49]^P,7),e=g^w&b^ve[L+24],p[1]=e,i=e,e=w^~b&A,p[3]=e,c=e,e=~b^(A|x),p[5]=e,u=e,e=A^x&g,p[7]=e,l=e,e=x^(g|w),p[9]=e,d=e,g=E(y[7]^D,14),w=E(y[19]^P,10),b=E(y[20]^m,1),A=E(y[32]^_,22),x=E(y[44]^M,30),e=g^w&b,p[11]=e,i^=e,e=w^(b|A),p[13]=e,c^=e,e=b^(~A|x),p[15]=e,u^=e,e=A^x&g,p[17]=e,l^=e,e=x^(g|w),p[19]=e,d^=e,g=y[2]^_,w=E(y[15]^I,3),b=E(y[26]^S,12),A=E(y[39]^P,4),x=E(y[41]^v,9),e=g^w&b,p[21]=e,i^=e,e=w^(b|A),p[23]=e,c^=e,e=b^A&x,p[25]=e,u^=e,e=A^(x|~g),p[27]=e,l^=e,e=x^(g|w),p[29]=e,d^=e,g=E(y[8]^U,13),w=E(y[11]^v,18),b=E(y[23]^j,5),A=E(y[34]^M,7),x=E(y[47]^D,28),e=g^(w|b),p[31]=e,i^=e,e=w^b&~A,p[33]=e,c^=e,e=b^A&x,p[35]=e,u^=e,e=A^(x|g),p[37]=e,l^=e,e=x^g&w,p[39]=e,d^=e,g=E(y[5]^I,31),w=E(y[16]^S,27),b=E(y[28]^U,19),A=E(y[30]^m,20),x=E(y[43]^j,1),e=g^w&b,p[41]=e,i^=e,e=w^(b|~A),p[43]=e,c^=e,e=b^(A|x),p[45]=e,u^=e,e=A^x&g,p[47]=e,l^=e,e=x^(g|w),p[49]=e,d^=e}L++;{let y=r,p=t;m=E(c,1)^h,v=a^d,_=E(u,1)^o,j=s^i,M=E(l,1)^a,I=f^c,S=E(d,1)^s,D=h^u,U=E(i,1)^f,P=o^l,g=y[0]^m,w=E(y[12]^_,22),b=E(y[25]^I,22),A=E(y[37]^D,11),x=E(y[48]^U,7),e=g^w&b^ve[L],p[0]=e,o=e,e=w^~b&A,p[2]=e,a=e,e=~b^(A|x),p[4]=e,s=e,e=A^x&g,p[6]=e,f=e,e=x^(g|w),p[8]=e,h=e,g=E(y[6]^S,14),w=E(y[18]^U,10),b=E(y[21]^v,2),A=E(y[33]^j,23),x=E(y[45]^I,31),e=g^w&b,p[10]=e,o^=e,e=w^(b|A),p[12]=e,a^=e,e=b^(~A|x),p[14]=e,s^=e,e=A^x&g,p[16]=e,f^=e,e=x^(g|w),p[18]=e,h^=e,g=E(y[3]^j,1),w=E(y[14]^M,3),b=E(y[27]^D,13),A=E(y[38]^U,4),x=E(y[40]^m,9),e=g^w&b,p[20]=e,o^=e,e=w^(b|A),p[22]=e,a^=e,e=b^A&x,p[24]=e,s^=e,e=A^(x|~g),p[26]=e,f^=e,e=x^(g|w),p[28]=e,h^=e,g=E(y[9]^P,14),w=E(y[10]^m,18),b=E(y[22]^_,5),A=E(y[35]^I,8),x=E(y[46]^S,28),e=g^(w|b),p[30]=e,o^=e,e=w^b&~A,p[32]=e,a^=e,e=b^A&x,p[34]=e,s^=e,e=A^(x|g),p[36]=e,f^=e,e=x^g&w,p[38]=e,h^=e,g=E(y[4]^M,31),w=E(y[17]^D,28),b=E(y[29]^P,20),A=E(y[31]^v,21),x=E(y[42]^_,1),e=g^w&b,p[40]=e,o^=e,e=w^(b|~A),p[42]=e,a^=e,e=b^(A|x),p[44]=e,s^=e,e=A^x&g,p[46]=e,f^=e,e=x^(g|w),p[48]=e,h^=e,g=y[1]^v,w=E(y[13]^j,22),b=E(y[24]^M,21),A=E(y[36]^S,10),x=E(y[49]^P,7),e=g^w&b^ve[L+24],p[1]=e,i=e,e=w^~b&A,p[3]=e,c=e,e=~b^(A|x),p[5]=e,u=e,e=A^x&g,p[7]=e,l=e,e=x^(g|w),p[9]=e,d=e,g=E(y[7]^D,14),w=E(y[19]^P,10),b=E(y[20]^m,1),A=E(y[32]^_,22),x=E(y[44]^M,30),e=g^w&b,p[11]=e,i^=e,e=w^(b|A),p[13]=e,c^=e,e=b^(~A|x),p[15]=e,u^=e,e=A^x&g,p[17]=e,l^=e,e=x^(g|w),p[19]=e,d^=e,g=y[2]^_,w=E(y[15]^I,3),b=E(y[26]^S,12),A=E(y[39]^P,4),x=E(y[41]^v,9),e=g^w&b,p[21]=e,i^=e,e=w^(b|A),p[23]=e,c^=e,e=b^A&x,p[25]=e,u^=e,e=A^(x|~g),p[27]=e,l^=e,e=x^(g|w),p[29]=e,d^=e,g=E(y[8]^U,13),w=E(y[11]^v,18),b=E(y[23]^j,5),A=E(y[34]^M,7),x=E(y[47]^D,28),e=g^(w|b),p[31]=e,i^=e,e=w^b&~A,p[33]=e,c^=e,e=b^A&x,p[35]=e,u^=e,e=A^(x|g),p[37]=e,l^=e,e=x^g&w,p[39]=e,d^=e,g=E(y[5]^I,31),w=E(y[16]^S,27),b=E(y[28]^U,19),A=E(y[30]^m,20),x=E(y[43]^j,1),e=g^w&b,p[41]=e,i^=e,e=w^(b|~A),p[43]=e,c^=e,e=b^(A|x),p[45]=e,u^=e,e=A^x&g,p[47]=e,l^=e,e=x^(g|w),p[49]=e,d^=e}}}function Me(t){let n=(t^t>>>1)&572662306;return t^=n^n<<1,n=(t^t>>>2)&202116108,t^=n^n<<2,n=(t^t>>>4)&15728880,t^=n^n<<4,n=(t^t>>>8)&65280,t^n^n<<8}function Un(t){let n=(t^t>>>8)&65280;return t^=n^n<<8,n=(t^t>>>4)&15728880,t^=n^n<<4,n=(t^t>>>2)&202116108,t^=n^n<<2,n=(t^t>>>1)&572662306,t^n^n<<1}function tn(t,n){for(let r=0;r<n;r+=2){let e=Me(t[r]),o=Me(t[r+1]);t[r]=e&65535|o<<16,t[r+1]=e>>>16|o&4294901760}}function en(t,n){for(let r=0;r<n;r+=2){let e=t[r],o=t[r+1];t[r]=Un(e&65535|o<<16),t[r+1]=Un(e>>>16|o&4294901760)}}function te(t){t[2]=~t[2],t[3]=~t[3],t[14]=~t[14],t[15]=~t[15],t[16]=~t[16],t[17]=~t[17],t[28]=~t[28],t[29]=~t[29],t[34]=~t[34],t[35]=~t[35],t[44]=~t[44],t[45]=~t[45]}function nn(){for(let t=0;t<50;t++)Ln[t]=0}function rn(t,n){tn(t,50),te(t),Je(t,n),te(t),en(t,50),nn()}function Pn(t,n,r,e,o,i){tn(t,50),te(t);for(let a=0;a<e;a++,r+=o){for(let c=0;c<o;c+=2){let s=Me(n[r+c]),u=Me(n[r+c+1]);t[c]^=s&65535|u<<16,t[c+1]^=s>>>16|u&4294901760}Je(t,i)}te(t),en(t,50),nn()}var Tr=Uint8Array.prototype.set,We=t=>{if(At(t,"rounds"),t<1||t>24)throw new Error('"rounds" expected integer 1..24')};function Ee(t,n=24){if(!(t instanceof Uint32Array))throw new TypeError('"s" expected Uint32Array(50), got type='+typeof t);if(t.length!==50)throw new RangeError('"s" expected Uint32Array(50), got length='+t.length);We(n),rn(Jt(t),n)}var qe=class t{state;pos=0;posOut=0;finished=!1;state32;stateI32;stateI32Src;destroyed=!1;blockLen;suffix;outputLen;canXOF;enableXOF=!1;rounds;constructor(n,r,e,o=!1,i=24){if(At(n,"blockLen"),At(r,"suffix"),At(i,"rounds"),Ae(o,"enableXOF"),this.blockLen=n,this.suffix=r,this.outputLen=e,this.enableXOF=o,this.canXOF=o,this.rounds=i,At(e,"outputLen"),!(0<n&&n<200))throw new Error('"blockLen" must be 1..199');let a=new ArrayBuffer(200);this.state=new Uint8Array(a),this.state32=this.stateI32Src=new Uint32Array(a),this.stateI32=new Int32Array(a)}clone(){return this._cloneInto()}keccak(){let{state32:n,rounds:r}=this;this.stateI32Src!==n&&(this.stateI32=Jt(n),this.stateI32Src=n),We(r),vt(n),rn(this.stateI32,r),vt(n),this.posOut=0,this.pos=0}update(n){Yt(this),ot(n);let{blockLen:r,state:e,state32:o}=this,i=n.length,a=r%4===0&&n.byteOffset%4===0,c=r>>>2,s=a&&i>=r?Jt(n):void 0,u=ce&&r%8===0&&this.keccak===t.prototype.keccak;for(let f=0;f<i;){if(s!==void 0&&this.pos===0&&f%4===0&&i-f>=r){this.stateI32Src!==o&&(this.stateI32=Jt(o),this.stateI32Src=o);let h=this.stateI32,d=Math.floor((i-f)/r);if(u&&d>=2){We(this.rounds),Pn(h,s,f/4,d,c,this.rounds),f+=d*r,this.posOut=0;continue}for(let m=0,v=f/4;m<c;m++)h[m]^=s[v+m];f+=r,this.pos=r,this.keccak();continue}let l=Math.min(r-this.pos,i-f);for(let h=0;h<l;h++)e[this.pos++]^=n[f++];this.pos===r&&this.keccak()}return this}finish(){if(this.finished)return;this.finished=!0;let{state:n,suffix:r,pos:e,blockLen:o}=this;n[e]^=r,(r&128)!==0&&e===o-1&&this.keccak(),n[o-1]^=128,this.keccak()}writeInto(n,r){Yt(this,!1),ot(n),this.finish();let e=this.state,{blockLen:o}=this;for(let i=0,a=r??n.length;i<a;){this.posOut>=o&&this.keccak();let c=Math.min(o-this.posOut,a-i);Tr.call(n,e.subarray(this.posOut,this.posOut+c),i),this.posOut+=c,i+=c}return n}xofInto(n){if(!this.enableXOF)throw new Error("XOF is not enabled");return this.writeInto(n)}xof(n){return this.xofInto(new Uint8Array(be(n,"bytes")))}digestInto(n){if(Ve(n,this),this.finished)throw new Error("digest() was already called");this.writeInto(n,this.outputLen),this.destroy()}digest(){return Yt(this),In(this)}destroy(){this.destroyed=!0,this.state.fill(0)}_cloneInto(n){let{blockLen:r,suffix:e,outputLen:o,rounds:i,enableXOF:a}=this;return n||=new t(r,e,o,a,i),n.blockLen=r,n.state32.set(this.state32),n.pos=this.pos,n.posOut=this.posOut,n.finished=this.finished,n.rounds=i,n.suffix=e,n.outputLen=o,n.enableXOF=a,n.canXOF=this.canXOF,n.destroyed=this.destroyed,n}};function jr(t,n,r,e,o,i,a,c){for(let l=0;l<n;l++)i[l]=t[l];i[n]^=r;let s=(n>>>3)+1<<1,u=n>=e-8;u&&(i[e-1]^=128),vt(a),tn(c,s),u||(c[(e>>>2)-1]=-2147483648),te(c),Je(c,24),te(c),en(c,o+7>>>3<<1),vt(a),nn();let f=new Uint8Array(o);for(let l=0;l<o;l++)f[l]=i[l];return f}var Qe=class t{state;pos=0;posOut=0;finished=!1;state32;stateI32;destroyed=!1;blockLen;suffix;outputLen;canXOF=!1;constructor(n,r,e){this.blockLen=n,this.suffix=r,this.outputLen=e;let o=new ArrayBuffer(200);this.state=new Uint8Array(o),this.state32=new Uint32Array(o),this.stateI32=new Int32Array(o)}clone(){return this._cloneInto()}keccak(){let{state32:n}=this;vt(n),rn(this.stateI32,24),vt(n),this.posOut=0,this.pos=0}update(n){Yt(this),ot(n);let{blockLen:r,state:e,stateI32:o}=this,i=n.length,a=r>>>2,c=n.byteOffset%4===0&&i>=r?Jt(n):void 0;for(let s=0;s<i;){if(c!==void 0&&this.pos===0&&s%4===0&&i-s>=r){let f=Math.floor((i-s)/r);if(ce&&f>=2){Pn(o,c,s/4,f,a,24),s+=f*r,this.posOut=0;continue}for(let l=0,h=s/4;l<a;l++)o[l]^=c[h+l];s+=r,this.keccak();continue}let u=Math.min(r-this.pos,i-s);for(let f=0;f<u;f++)e[this.pos++]^=n[s++];this.pos===r&&this.keccak()}return this}digestInto(n){Yt(this),Ve(n,this),this.finished=!0;let{state:r,suffix:e,pos:o,blockLen:i,outputLen:a}=this;r[o]^=e,r[i-1]^=128,this.keccak();for(let c=0;c<a;c++)n[c]=r[c];this.destroy()}digest(){Yt(this);let n=new Uint8Array(this.outputLen);return this.digestInto(n),n}destroy(){this.destroyed=!0,this.state.fill(0)}_cloneInto(n){let{blockLen:r,suffix:e,outputLen:o}=this;return n||=new t(r,e,o),n.blockLen=r,n.state32.set(this.state32),n.pos=this.pos,n.posOut=this.posOut,n.finished=this.finished,n.suffix=e,n.outputLen=o,n.destroyed=this.destroyed,n}},Cr=(t,n,r,e)=>{let o=Tn(()=>new Qe(n,t,r),e),i=new ArrayBuffer(200),a=new Uint8Array(i),c=new Uint32Array(i),s=new Int32Array(i),u=!1,f=(l,h)=>{let d=!u,m=d?i:new ArrayBuffer(200),v=d?a:new Uint8Array(m),_=d?c:new Uint32Array(m),j=d?s:new Int32Array(m);d&&(u=!0);try{return jr(l,h,t,n,r,v,_,j)}finally{for(let M=0;M<50;M++)j[M]=0;d&&(u=!1)}};return Sn(o,n-1,f)};var ae=Cr(6,136,32,Xe(8));var Ur=(t,n,r,e={})=>jn((o={})=>(o=_n({},o,"opts",["dkLen"]),new qe(n,t,o.dkLen===void 0?r:o.dkLen,!0)),e);var on=Ur(31,136,32,Xe(12));var nt=ot;var Vt=Cn;function Lr(t,n="object"){if(t===null||typeof t!="object"||Array.isArray(t)||Object.prototype.toString.call(t)!=="[object Object]")throw new TypeError(n==="object"?"expected valid options object":`"${n}" expected object, got type=${typeof t}`);return t}function Zt(t,n){if(t=ot(t),n=ot(n),t.length!==n.length)return!1;let r=0;for(let e=0;e<t.length;e++)r|=t[e]^n[e];return r===0}function Lt(t){return new Uint8Array(ot(t))}function Pr(t){if(xe(t))throw new TypeError('"opts" expected object, got Uint8Array');if(ArrayBuffer.isView(t))throw new TypeError('"opts" expected object, got ArrayBuffer view');Lr(t,"opts")}var Bn=(t,n)=>Object.prototype.hasOwnProperty.call(t,n);function Br(t,n){if(Bn(t,n))return t[n];if(n in t){for(let r=Object.getPrototypeOf(t);r!==null;r=Object.getPrototypeOf(r))if(Bn(r,n)){if(r===Object.prototype)return;throw new TypeError(`"${n}" option must be an own property`)}}}var Dr=Object.freeze(["context"]),Rr=Object.freeze(["context","extraEntropy"]);function ke(t,n){Pr(t);for(let e of Object.keys(t))if(!n.includes(e)&&t[e]!==void 0)throw new TypeError('unexpected option "'+String(e)+'"; expected one of: '+n.join(", "));let r=Object.create(null);for(let e of n){let o=Br(t,e);o!==void 0&&(r[e]=o)}return Object.freeze(r)}function cn(t,n=Dr){let r=ke(t,n);return r.context!==void 0&&ot(r.context,void 0,"opts.context"),r}function _e(t,n=Rr){let r=ke(t,n);return r.context!==void 0&&ot(r.context,void 0,"opts.context"),r.extraEntropy!==!1&&r.extraEntropy!==void 0&&ot(r.extraEntropy,void 0,"opts.extraEntropy"),r}function Et(...t){for(let n of t)if(Array.isArray(n))for(let r of n)r.fill(0);else n.fill(0)}var Dn=Uint8Array.of();function an(t,n=Dn){if(ot(t,void 0,"msg"),ot(n,void 0,"ctx"),n.length>255)throw new RangeError("context should be 255 bytes or less");return Ze(new Uint8Array([0,n.length]),n,t)}var Gr=Uint8Array.from([6,9,96,134,72,1,101,3,4,2]),zr={"060960864801650304020b":32,"060960864801650304020c":64};function sn(t,n=0){if(typeof t!="function"||typeof t.create!="function")throw new TypeError('"hash" expected hash function, got type='+typeof t);En(t),At(n,"requiredStrength");let r=t.oid;if(ot(r,void 0,"hash.oid"),!Zt(r.subarray(0,10),Gr))throw new Error('"hash.oid" is invalid: expected NIST hash');let e=zr[kn(r)];if(e!==void 0&&t.outputLen!==e)throw new Error("Pre-hash XOF output length must be "+e+" bytes for this OID, got: "+t.outputLen);let o=t.outputLen*8/2;if(n>o)throw new Error("Pre-hash security strength too low: "+o+", required: "+n)}function ln(t,n,r=Dn){if(sn(t),ot(n,void 0,"msg"),ot(r,void 0,"ctx"),r.length>255)throw new RangeError("context should be 255 bytes or less");let{outputLen:e,oid:o}=t,i=ot(t(n),e,"hash(msg)");return Ze(new Uint8Array([1,r.length]),r,o,i)}var $=256,N=3329,Fr=1664,Kr=3303,Hr=17,ct=-3327,Rn=512,Nr=Object.freeze({512:Object.freeze({N:$,Q:N,K:2,ETA1:3,ETA2:2,du:10,dv:4,RBGstrength:128}),768:Object.freeze({N:$,Q:N,K:3,ETA1:2,ETA2:2,du:10,dv:4,RBGstrength:192}),1024:Object.freeze({N:$,Q:N,K:4,ETA1:2,ETA2:2,du:11,dv:5,RBGstrength:256})}),Ce=(()=>{let t=c=>{let s=(c%N+N)%N;return s>Fr?s-N:s},n=new Uint16Array(128),r=1;for(let c=0;c<128;c++)n[c]=r,r=r*Hr%N;let e=new Int16Array(128),o=0;for(let c=0;c<128;c++){let s=0;for(let f=0,l=c;f<7;f++,l>>=1)s=s<<1|l&1;let u=n[s];c===1&&(o=u),e[c]=t(u*65536)}let i=new Int16Array(128);for(let c=0;c<128;c++){let s=e[64+(c>>1)];i[c]=c&1?-s:s}let a=t(o*Kr*65536);return{zetasMont:e,gammasMont:i,z1fMont:a}})();function Ie(t,n){let{zetasMont:r}=Ce,e=0;for(let o=128;o>=8;o>>=2){let i=o>>1,a=o<<1;for(let c=0;c<$;c+=a){let s=r[++e],u=e<<1,f=r[u],l=r[u+1];for(let h=n+c,d=n+c+i;h<d;h++){let m=h+i,v=h+o,_=v+i,j=t[h],M=t[m],I=t[v],S=t[_],D=Math.imul(I,s),U=D-Math.imul(Math.imul(D,ct)<<16>>16,N)>>16,P=Math.imul(S,s),g=P-Math.imul(Math.imul(P,ct)<<16>>16,N)>>16,w=j+U|0,b=j-U|0,A=M+g|0,x=M-g|0,V=Math.imul(A,f),L=V-Math.imul(Math.imul(V,ct)<<16>>16,N)>>16,y=Math.imul(x,l),p=y-Math.imul(Math.imul(y,ct)<<16>>16,N)>>16;t[h]=w+L|0,t[m]=w-L|0,t[v]=b+p|0,t[_]=b-p|0}}e+=$/o}for(let o=0;o<$;o+=4){let i=r[++e],a=n+o,c=t[a],s=t[a+2],u=Math.imul(s,i),f=u-Math.imul(Math.imul(u,ct)<<16>>16,N)>>16;t[a]=c+f|0,t[a+2]=c-f|0;let l=t[a+1],h=t[a+3],d=Math.imul(h,i),m=d-Math.imul(Math.imul(d,ct)<<16>>16,N)>>16;t[a+1]=l+m|0,t[a+3]=l-m|0}}function fn(t,n){let{zetasMont:r,z1fMont:e}=Ce,o=127;for(let c=0;c<$;c+=4){let s=r[o--],u=n+c,f=t[u],l=t[u+2],h=l-f|0,d=Math.imul(h,s);t[u]=f+l|0,t[u+2]=d-Math.imul(Math.imul(d,ct)<<16>>16,N)>>16;let m=t[u+1],v=t[u+3],_=v-m|0,j=Math.imul(_,s);t[u+1]=m+v|0,t[u+3]=j-Math.imul(Math.imul(j,ct)<<16>>16,N)>>16}for(let c=4;c<=16;c<<=2){let s=c<<1,u=c<<2;for(let f=0,l=128/c-1;f<$;f+=u,l--){let h=l<<1,d=h+1,m=r[d],v=r[h],_=r[l];for(let j=n+f,M=n+f+c;j<M;j++){let I=j+c,S=j+s,D=S+c,U=t[j],P=t[I],g=t[S],w=t[D],b=U+P|0,A=P-U|0,x=Math.imul(A,m),V=x-Math.imul(Math.imul(x,ct)<<16>>16,N)>>16,L=g+w|0,y=w-g|0,p=Math.imul(y,v),z=p-Math.imul(Math.imul(p,ct)<<16>>16,N)>>16;t[j]=b+L|0;let H=L-b|0,O=Math.imul(H,_);t[S]=O-Math.imul(Math.imul(O,ct)<<16>>16,N)>>16,t[I]=V+z|0;let B=z-V|0,G=Math.imul(B,_);t[D]=G-Math.imul(Math.imul(G,ct)<<16>>16,N)>>16}}}let i=r[3],a=r[2];for(let c=n,s=n+64;c<s;c++){let u=c+64,f=c+128,l=c+192,h=t[c],d=t[u],m=t[f],v=t[l],_=h+d|0,j=d-h|0,M=Math.imul(j,i),I=M-Math.imul(Math.imul(M,ct)<<16>>16,N)>>16,S=m+v|0,D=v-m|0,U=Math.imul(D,a),P=U-Math.imul(Math.imul(U,ct)<<16>>16,N)>>16,g=_+S|0,w=Math.imul(g,Rn);t[c]=w-Math.imul(Math.imul(w,ct)<<16>>16,N)>>16;let b=S-_|0,A=Math.imul(b,e);t[f]=A-Math.imul(Math.imul(A,ct)<<16>>16,N)>>16;let x=I+P|0,V=Math.imul(x,Rn);t[u]=V-Math.imul(Math.imul(V,ct)<<16>>16,N)>>16;let L=P-I|0,y=Math.imul(L,e);t[l]=y-Math.imul(Math.imul(y,ct)<<16>>16,N)>>16}}function Gn(t,n,r,e){for(let o=0;o<128;o++){let i=e+(o<<1),a=n+o*3,c=r[i],s=r[i+1];t[a]=c,t[a+1]=c>>8|s<<4,t[a+2]=s>>4}}function zn(t,n,r,e){for(let o=0;o<128;o++){let i=n+(o<<1),a=e+o*3,c=r[a],s=r[a+1],u=r[a+2],f=(c|(s&15)<<8)-N,l=(s>>4|u<<4)-N;t[i]=f+(f>>31&N),t[i+1]=l+(l>>31&N)}}function Fn(t,n,r,e,o){for(let i=0;i<128;i++){let a=n+(i<<1),c=e+i*3,s=r[c],u=r[c+1],f=r[c+2],l=s|(u&15)<<8,h=u>>4|f<<4;if(l>=N||h>=N)throw new Error(`ML-KEM.${o}: wrong publicKey modulus`);t[a]=l,t[a+1]=h}}function $r(t,n,r){for(let e=0;e<32;e++){let o=e<<3,i=n+e,a=(r[o]-833^r[o]-2497)>>>31,c=(r[o+1]-833^r[o+1]-2497)>>>31,s=(r[o+2]-833^r[o+2]-2497)>>>31,u=(r[o+3]-833^r[o+3]-2497)>>>31,f=(r[o+4]-833^r[o+4]-2497)>>>31,l=(r[o+5]-833^r[o+5]-2497)>>>31,h=(r[o+6]-833^r[o+6]-2497)>>>31,d=(r[o+7]-833^r[o+7]-2497)>>>31;t[i]=a|c<<1|s<<2|u<<3|f<<4|l<<5|h<<6|d<<7}}function Yr(t,n,r){for(let e=0;e<32;e++){let o=e<<3,i=r+e,a=n[i];t[o]=-(a&1)&1665,t[o+1]=-(a>>1&1)&1665,t[o+2]=-(a>>2&1)&1665,t[o+3]=-(a>>3&1)&1665,t[o+4]=-(a>>4&1)&1665,t[o+5]=-(a>>5&1)&1665,t[o+6]=-(a>>6&1)&1665,t[o+7]=-(a>>7)&1665}}function Vr(t,n,r){for(let e=0;e<128;e++){let o=e<<1,i=n+e,a=Math.imul(r[o],1260)+131068>>>18&15,c=Math.imul(r[o+1],1260)+131068>>>18&15;t[i]=a|c<<4}}function Zr(t,n,r){for(let e=0;e<128;e++){let o=e<<1,i=r+e,a=n[i];t[o]=Math.imul(a&15,N)+8>>>4,t[o+1]=Math.imul(a>>4,N)+8>>>4}}function Se(t){let n=(t<<10)+1664,r=Math.imul(n>>7,20158)>>19;return r+(3328-(n-Math.imul(r,N))>>>31)&1023}function Xr(t,n,r){for(let e=0;e<64;e++){let o=e<<2,i=n+e*5,a=Se(r[o]),c=Se(r[o+1]),s=Se(r[o+2]),u=Se(r[o+3]);t[i]=a,t[i+1]=a>>8|c<<2,t[i+2]=c>>6|s<<4,t[i+3]=s>>4|u<<6,t[i+4]=u>>2}}function Wr(t,n,r){for(let e=0;e<64;e++){let o=e<<2,i=r+e*5,a=n[i],c=n[i+1],s=n[i+2],u=n[i+3],f=n[i+4];t[o]=Math.imul(a|(c&3)<<8,N)+512>>>10,t[o+1]=Math.imul(c>>2|(s&15)<<6,N)+512>>>10,t[o+2]=Math.imul(s>>4|(u&63)<<4,N)+512>>>10,t[o+3]=Math.imul(u>>6|f<<2,N)+512>>>10}}function Oe(t){let n=Math.imul(t,20159)+33554432>>26,r=t-Math.imul(n,N)|0;return r+(r>>31&N)|0}function je(t){let n=Math.imul(t>>14,20159)+2048>>12,r=t-Math.imul(n,N)|0,e=Math.imul(r,20159)+33554432>>26;return r-Math.imul(e,N)|0}function qr(t){let n=je(t);return n+(n>>31&N)|0}function Qr(t,n,r,e,o){let{gammasMont:i}=Ce;for(let a=0;a<128;a++){let c=a<<1,s=n[r+c],u=n[r+c+1],f=e[o+c],l=e[o+c+1],h=Math.imul(u,l),d=h-Math.imul(Math.imul(h,ct)<<16>>16,N)>>16;t[c]=t[c]+Math.imul(s,f)+Math.imul(d,i[a])|0,t[c+1]=t[c+1]+Math.imul(s,l)+Math.imul(u,f)|0}}function Kn(t,n,r){let{gammasMont:e}=Ce;for(let o=0;o<r;o++){let i=o*$,a=o*128;for(let c=0;c<128;c++){let s=Math.imul(t[i+(c<<1)+1],e[c]);n[a+c]=s-Math.imul(Math.imul(s,ct)<<16>>16,N)>>16}}}function Hn(t,n,r,e,o,i){for(let a=0;a<128;a++){let c=a<<1,s=n[c],u=n[c+1],f=r[e+c],l=r[e+c+1];t[c]=t[c]+Math.imul(s,f)+Math.imul(u,o[i+a])|0,t[c+1]=t[c+1]+Math.imul(s,l)+Math.imul(u,f)|0}}function Nn(t,n,r,e,o,i){for(let a=0;a<128;a++){let c=a<<1,s=0,u=0;for(let f=0;f<i;f++){let l=r+f*$+c,h=f*$+c,d=n[l],m=n[l+1],v=e[h],_=e[h+1];s=s+Math.imul(d,v)+Math.imul(m,o[f*128+a])|0,u=u+Math.imul(d,_)+Math.imul(m,v)|0}t[c]=je(s),t[c+1]=je(u)}}function $n(t){for(let n=0;n<$;n++)t[n]=je(t[n])}function ee(){let t=new Uint8Array(200);return{b:t,w:new Uint32Array(t.buffer)}}function Ue(t){vt(t.w),Ee(t.w),vt(t.w)}function Jr(t,n,r,e){let{b:o}=t;o.fill(0),o.set(n,0),o[32]=r,o[33]=6,o[71]=128,Ue(t),e.set(o.subarray(0,64))}function Te(t,n,r,e){let{b:o}=t;o.fill(0),o.set(n,0),o.set(r,32),o[64]=6,o[71]=128,Ue(t),e.set(o.subarray(0,64))}function un(t,n,r,e,o,i){let{b:a}=t;a.fill(0),a.set(e,0),a[32]=o,a[33]=i,a[34]=31,a[167]=128;let c=0;for(;c<$;){Ue(t);let s=0;for(;s<168&&c<$-1;s+=3){let u=a[s],f=a[s+1],l=a[s+2],h=u|(f&15)<<8,d=f>>4|l<<4;n[r+c]=h,c+=h-N>>>31,n[r+c]=d,c+=d-N>>>31}for(;s<168&&c<$;s+=3){let u=a[s],f=a[s+1],l=a[s+2],h=u|(f&15)<<8;if(h<N){n[r+c++]=h;break}let d=f>>4|l<<4;d<N&&(n[r+c++]=d)}}}function to(t,n,r){for(let e=0;e<32;e++){let o=e<<2,i=n+(e<<3),a=r[o]|r[o+1]<<8|r[o+2]<<16|r[o+3]<<24,c=(a&1431655765)+(a>>>1&1431655765);t[i]=(c&3)-(c>>>2&3),t[i+1]=(c>>>4&3)-(c>>>6&3),t[i+2]=(c>>>8&3)-(c>>>10&3),t[i+3]=(c>>>12&3)-(c>>>14&3),t[i+4]=(c>>>16&3)-(c>>>18&3),t[i+5]=(c>>>20&3)-(c>>>22&3),t[i+6]=(c>>>24&3)-(c>>>26&3),t[i+7]=(c>>>28&3)-(c>>>30&3)}}function hn(t,n,r,e,o){let{b:i}=t;i.fill(0),i.set(e,0),i[32]=o,i[33]=31,i[135]=128,Ue(t),to(n,r,i)}function Yn(t,n,r,e){let o=0;for(let c=0;c<t.length;c++)o|=t[c]^n[c];let i=o-1>>31&255,a=new Uint8Array(32);for(let c=0;c<32;c++)a[c]=e[c]^i&(r[c]^e[c]);return a}function eo(t,n){let{K:r,ETA1:e,du:o,dv:i}=t,{cPackU:a,uDecompU:c,cPackV:s,uDecompV:u,cbd1:f}=n,l=384*r,h=l+32,d=2*l+96,m=32*o,v=32*i,_=r*m+v,j=32,M=64,I=(U,P,g,w,b,A)=>{let x=new Int32Array(r*$),V=new Int32Array(r*128),L=new Int32Array($),y=new Int32Array($),p=P===null?new Int32Array($):null,z=e===3?new Uint8Array(192):void 0;try{for(let O=0;O<r;O++)f(A,x,O*$,b,O,z),Ie(x,O*$);Kn(x,V,r);let H=new Uint8Array(_);for(let O=0;O<r;O++){if(P!==null)Nn(L,P,O*r*$,x,V,r);else{L.fill(0);for(let B=0;B<r;B++)un(A,p,0,g,O,B),Hn(L,p,x,B*$,V,B*128);$n(L)}fn(L,0),hn(A,y,0,b,r+O);for(let B=0;B<$;B++)L[B]=Oe(L[B]+y[B]|0);a(H,O*m,L)}Nn(L,U,0,x,V,r),fn(L,0),hn(A,y,0,b,2*r);for(let O=0;O<$;O++)L[O]=L[O]+y[O]|0;Yr(y,w,0);for(let O=0;O<$;O++)L[O]=Oe(L[O]+y[O]|0);return s(H,r*m,L),H}finally{x.fill(0),V.fill(0),L.fill(0),y.fill(0),p!==null&&p.fill(0),z!==void 0&&z.fill(0)}},S=(U,P)=>{let g=new Int32Array($),w=new Int32Array($),b=new Int32Array($);try{for(let x=0;x<r;x++)c(w,U,x*m),Ie(w,0),zn(b,0,P,x*384),Qr(g,b,0,w,0);$n(g),fn(g,0),u(w,U,r*m);for(let x=0;x<$;x++)w[x]=Oe(w[x]-g[x]|0);let A=new Uint8Array(j);return $r(A,0,w),A}finally{g.fill(0),w.fill(0),b.fill(0)}},D=Object.freeze({secretKey:d,publicKey:h,cipherText:_,seed:M,msg:j,msgRand:j});return Object.freeze({info:Object.freeze({type:"ml-kem"}),lengths:D,keygen:U=>{let P=U===void 0,g=P?Vt(M):U,w=ee(),b=new Uint8Array(64),A=new Int32Array(r*$),x=new Int32Array(r*128),V=new Int32Array($),L=new Int32Array($),y=new Int32Array($),p=e===3?new Uint8Array(192):void 0,z;try{nt(g,M,"seed"),Jr(w,g.subarray(0,32),r,b);let H=b.subarray(0,32),O=b.subarray(32,64),B=new Uint8Array(h),G=new Uint8Array(d);for(let F=0;F<r;F++){f(w,A,F*$,O,F,p),Ie(A,F*$);let K=F*$;for(let Z=0;Z<$;Z++)A[K+Z]=Oe(A[K+Z]);Gn(G,F*384,A,K)}Kn(A,x,r);for(let F=0;F<r;F++){f(w,V,0,O,r+F,p),Ie(V,0),y.fill(0);for(let K=0;K<r;K++)un(w,L,0,H,K,F),Hn(y,L,A,K*$,x,K*128);for(let K=0;K<$;K++)y[K]=qr(y[K]+V[K]|0);Gn(B,F*384,y,0)}return B.set(H,l),z=ae(B),G.set(B,l),G.set(z,l+h),G.set(g.subarray(32,64),d-32),{publicKey:B,secretKey:G}}finally{w.b.fill(0),b.fill(0),A.fill(0),x.fill(0),V.fill(0),L.fill(0),y.fill(0),p!==void 0&&p.fill(0),z!==void 0&&z.fill(0),P&&g.fill(0)}},getPublicKey:U=>(nt(U,d,"secretKey"),Uint8Array.from(U.subarray(l,l+h))),encapsulate:(U,P)=>{let g=P===void 0,w=g?Vt(j):P,b=ee(),A=new Uint8Array(64),x=new Int32Array(r*$);try{U=Lt(nt(U,h,"publicKey")),nt(w,j,"message");for(let L=0;L<r;L++)Fn(x,L*$,U,L*384,"encapsulate");return Te(b,w,ae(U),A),{cipherText:I(x,null,U.subarray(l),w,A.subarray(32,64),b),sharedSecret:Lt(A.subarray(0,32))}}finally{b.b.fill(0),A.fill(0),x.fill(0),g&&w.fill(0)}},decapsulate:(U,P)=>{nt(P,d,"secretKey"),U=Lt(nt(U,_,"cipherText"));let g=P.subarray(l,l+h),w=P.subarray(l+h,d-32);if(!Zt(ae(g),w))throw new Error("invalid secretKey: hash check failed");let b=P.subarray(d-32,d),A=ee(),x=new Uint8Array(64),V=new Int32Array(r*$),L,y,p;try{L=S(U,P),Te(A,L,w,x);for(let z=0;z<r;z++)zn(V,z*$,g,z*384);return y=I(V,null,g.subarray(l),L,x.subarray(32,64),A),p=on.create({dkLen:32}).update(b).update(U).digest(),Yn(U,y,x.subarray(0,32),p)}finally{A.b.fill(0),x.fill(0),V.fill(0),L!==void 0&&L.fill(0),y!==void 0&&y.fill(0),p!==void 0&&p.fill(0)}},prepare:U=>{nt(U,h,"publicKey");let P=Lt(U),g=new Int32Array(r*$);for(let L=0;L<r;L++)Fn(g,L*$,P,L*384,"prepare");let w=ae(P),b=new Int32Array(r*r*$),A=P.subarray(l),x=ee();try{for(let L=0;L<r;L++)for(let y=0;y<r;y++)un(x,b,(L*r+y)*$,A,L,y)}finally{x.b.fill(0)}let V=!1;return Object.freeze({publicKey:P,encapsulate:L=>{if(V)throw new Error("ML-KEM.encapsulate: prepared key used after clean()");let y=L===void 0,p=y?Vt(j):L,z=ee(),H=new Uint8Array(64);try{return nt(p,j,"message"),Te(z,p,w,H),{cipherText:I(g,b,null,p,H.subarray(32,64),z),sharedSecret:Lt(H.subarray(0,32))}}finally{z.b.fill(0),H.fill(0),y&&p.fill(0)}},decapsulate:(L,y)=>{if(V)throw new Error("ML-KEM.decapsulate: prepared key used after clean()");nt(y,d,"secretKey"),L=Lt(nt(L,_,"cipherText"));let p=y.subarray(l,l+h),z=y.subarray(l+h,d-32);if(!Zt(p,P)||!Zt(z,w))throw new Error("ML-KEM.decapsulate: secretKey does not match prepared publicKey");let H=y.subarray(d-32,d),O=ee(),B=new Uint8Array(64),G,F,K;try{return G=S(L,y),Te(O,G,w,B),F=I(g,b,null,G,B.subarray(32,64),O),K=on.create({dkLen:32}).update(H).update(L).digest(),Yn(L,F,B.subarray(0,32),K)}finally{O.b.fill(0),B.fill(0),G!==void 0&&G.fill(0),F!==void 0&&F.fill(0),K!==void 0&&K.fill(0)}},clean:()=>{V||(g.fill(0),b.fill(0),V=!0)}})}})}var se=eo(Nr[768],{cPackU:Xr,uDecompU:Wr,cPackV:Vr,uDecompV:Zr,cbd1:hn});var Vn=Object.freeze(["extraEntropy","externalMu"]),no=Object.freeze(["externalMu"]);function Zn(t,n){let r=ke(t,n);return r.externalMu!==void 0&&Ae(r.externalMu,"opts.externalMu"),r}var k=256,C=8380417,jt=4190208,ro=1753,oo=8347681,pn=-32736,ne=13,ht=4096,kt=131072,le=524288,tr=Math.floor((C-1)/88)|0,fe=Math.floor((C-1)/32)|0,io=Object.freeze({2:Object.freeze({K:4,L:4,D:ne,GAMMA1:2**17,GAMMA2:tr,TAU:39,ETA:2,OMEGA:80}),3:Object.freeze({K:6,L:5,D:ne,GAMMA1:2**19,GAMMA2:fe,TAU:49,ETA:4,OMEGA:55}),5:Object.freeze({K:8,L:7,D:ne,GAMMA1:2**19,GAMMA2:fe,TAU:60,ETA:2,OMEGA:75})}),mn=(()=>{let t=new Int32Array(k);t[0]=1;for(let a=1;a<k;a++)t[a]=t[a-1]*ro%C;let n=new Int32Array(k),r=new Float64Array(k);for(let a=0;a<k;a++){let c=0;for(let f=0,l=a;f<8;f++,l>>=1)c=c<<1|l&1;let s=t[c],u=s>jt?s-C:s;n[a]=u,r[a]=u/C}let o=t[128]*oo%C,i=o>jt?o-C:o;return{zetasS:n,zetasF:r,z1fS:i,z1fF:i/C,invQ:1/C,fF:pn/C}})();function Tt(t,n){let{zetasS:r,zetasF:e}=mn,o=0;for(let i=128;i>=2;i>>=2){let a=i>>1,c=i<<1;for(let s=0;s<k;s+=c){let u=r[++o],f=e[o],l=o<<1,h=r[l],d=e[l],m=r[l+1],v=e[l+1];for(let _=n+s,j=n+s+a;_<j;_++){let M=_+a,I=_+i,S=I+a,D=t[_],U=t[M],P=t[I],g=t[S],w=Math.imul(P,u)-Math.imul(P*f|0,C)|0,b=Math.imul(g,u)-Math.imul(g*f|0,C)|0,A=D+w|0,x=D-w|0,V=U+b|0,L=U-b|0,y=Math.imul(V,h)-Math.imul(V*d|0,C)|0,p=Math.imul(L,m)-Math.imul(L*v|0,C)|0;t[_]=A+y|0,t[M]=A-y|0,t[I]=x+p|0,t[S]=x-p|0}}o+=k/i}}function Xt(t,n){let{zetasS:r,zetasF:e,z1fS:o,z1fF:i,fF:a}=mn;for(let l=1;l<64;l<<=2){let h=l<<1,d=l<<2;for(let m=0,v=128/l-1;m<k;m+=d,v--){let _=v<<1,j=_+1,M=r[j],I=e[j],S=r[_],D=e[_],U=r[v],P=e[v];for(let g=n+m,w=n+m+l;g<w;g++){let b=g+l,A=g+h,x=A+l,V=t[g],L=t[b],y=t[A],p=t[x],z=V+L|0,H=L-V|0,O=Math.imul(H,M)-Math.imul(H*I|0,C)|0,B=y+p|0,G=p-y|0,F=Math.imul(G,S)-Math.imul(G*D|0,C)|0;t[g]=z+B|0;let K=B-z|0;t[A]=Math.imul(K,U)-Math.imul(K*P|0,C)|0,t[b]=O+F|0;let Z=F-O|0;t[x]=Math.imul(Z,U)-Math.imul(Z*P|0,C)|0}}}let c=r[3],s=e[3],u=r[2],f=e[2];for(let l=n,h=n+64;l<h;l++){let d=l+64,m=l+128,v=l+192,_=t[l],j=t[d],M=t[m],I=t[v],S=_+j|0,D=j-_|0,U=Math.imul(D,c)-Math.imul(D*s|0,C)|0,P=M+I|0,g=I-M|0,w=Math.imul(g,u)-Math.imul(g*f|0,C)|0,b=S+P|0,A=P-S|0;t[l]=Math.imul(b,pn)-Math.imul(b*a|0,C)|0,t[m]=Math.imul(A,o)-Math.imul(A*i|0,C)|0;let x=U+w|0,V=w-U|0;t[d]=Math.imul(x,pn)-Math.imul(x*a|0,C)|0,t[v]=Math.imul(V,o)-Math.imul(V*i|0,C)|0}}function dn(t,n,r,e){let{invQ:o}=mn;for(let i=0;i<k;i++){let a=n[r+i],c=e[i],s=a*c*o|0;t[i]=Math.imul(a,c)-Math.imul(s,C)|0}}function Le(t,n,r){let e=0;for(let o=n;o<n+k;o++){let i=t[o],a=i>>31,c=(i^a)-a;e|=r-1-c>>31}return e!==0}function Xn(t){for(let n=0;n<k;n++){let r=t[n];r=r+(r>>31&C)|0,t[n]=r-(jt-r>>31&C)|0}}function Wn(t,n,r,e,o){for(let i=0;i<k;i++){let a=r[i]+e[o+i]|0;a=a+(a>>31&C)|0,a=a+(a>>31&C)|0,a=a-(C-1-a>>31&C)|0;let c=a+4095>>ne;t[i]=c,n[i]=a-(c<<ne)}}function qn(t,n,r){for(let e=0;e<64;e++){let o=e<<2,i=n+e*5,a=r[o],c=r[o+1],s=r[o+2],u=r[o+3];t[i]=a,t[i+1]=a>>8|c<<2,t[i+2]=c>>6|s<<4,t[i+3]=s>>4|u<<6,t[i+4]=u>>2}}function co(t,n,r){for(let e=0;e<64;e++){let o=e<<2,i=r+e*5,a=n[i],c=n[i+1],s=n[i+2],u=n[i+3],f=n[i+4];t[o]=a|(c&3)<<8,t[o+1]=c>>2|(s&15)<<6,t[o+2]=s>>4|(u&63)<<4,t[o+3]=u>>6|f<<2}}function ao(t,n,r){for(let e=0;e<32;e++){let o=e<<3,i=n+e*13,a=ht-r[o],c=ht-r[o+1],s=ht-r[o+2],u=ht-r[o+3],f=ht-r[o+4],l=ht-r[o+5],h=ht-r[o+6],d=ht-r[o+7];t[i]=a,t[i+1]=a>>8|c<<5,t[i+2]=c>>3,t[i+3]=c>>11|s<<2,t[i+4]=s>>6|u<<7,t[i+5]=u>>1,t[i+6]=u>>9|f<<4,t[i+7]=f>>4,t[i+8]=f>>12|l<<1,t[i+9]=l>>7|h<<6,t[i+10]=h>>2,t[i+11]=h>>10|d<<3,t[i+12]=d>>5}}function so(t,n,r,e){for(let o=0;o<32;o++){let i=n+(o<<3),a=e+o*13,c=r[a],s=r[a+1],u=r[a+2],f=r[a+3],l=r[a+4],h=r[a+5],d=r[a+6],m=r[a+7],v=r[a+8],_=r[a+9],j=r[a+10],M=r[a+11],I=r[a+12];t[i]=ht-(c|(s&31)<<8),t[i+1]=ht-(s>>5|u<<3|(f&3)<<11),t[i+2]=ht-(f>>2|(l&127)<<6),t[i+3]=ht-(l>>7|h<<1|(d&15)<<9),t[i+4]=ht-(d>>4|m<<4|(v&1)<<12),t[i+5]=ht-(v>>1|(_&63)<<7),t[i+6]=ht-(_>>6|j<<2|(M&7)<<10),t[i+7]=ht-(M>>3|I<<5)}}function lo(t,n,r,e){for(let o=0;o<32;o++){let i=e+(o<<3),a=n+o*3,c=2-r[i],s=2-r[i+1],u=2-r[i+2],f=2-r[i+3],l=2-r[i+4],h=2-r[i+5],d=2-r[i+6],m=2-r[i+7];t[a]=c|s<<3|u<<6,t[a+1]=u>>2|f<<1|l<<4|h<<7,t[a+2]=h>>1|d<<2|m<<5}}function fo(t,n,r,e){for(let o=0;o<32;o++){let i=n+(o<<3),a=e+o*3,c=r[a],s=r[a+1],u=r[a+2],f=c&7,l=c>>3&7,h=c>>6|(s&1)<<2,d=s>>1&7,m=s>>4&7,v=s>>7|(u&3)<<1,_=u>>2&7,j=u>>5;if((f|l|h|d|m|v|_|j)>4&&(f>4||l>4||h>4||d>4||m>4||v>4||_>4||j>4))throw new Error("malformed key s1/s2 outside of ETA range [-2, 2]");t[i]=2-f,t[i+1]=2-l,t[i+2]=2-h,t[i+3]=2-d,t[i+4]=2-m,t[i+5]=2-v,t[i+6]=2-_,t[i+7]=2-j}}function uo(t,n,r,e){for(let o=0;o<128;o++){let i=e+(o<<1),a=n+o,c=4-r[i],s=4-r[i+1];t[a]=c|s<<4}}function ho(t,n,r,e){for(let o=0;o<128;o++){let i=n+(o<<1),a=e+o,c=r[a],s=c&15,u=c>>4;if(s>8||u>8)throw new Error("malformed key s1/s2 outside of ETA range [-4, 4]");t[i]=4-s,t[i+1]=4-u}}function yo(t,n,r,e){for(let o=0;o<64;o++){let i=e+(o<<2),a=n+o*9,c=kt-r[i],s=kt-r[i+1],u=kt-r[i+2],f=kt-r[i+3];t[a]=c,t[a+1]=c>>8,t[a+2]=c>>16|s<<2,t[a+3]=s>>6,t[a+4]=s>>14|u<<4,t[a+5]=u>>4,t[a+6]=u>>12|f<<6,t[a+7]=f>>2,t[a+8]=f>>10}}function po(t,n,r,e){for(let o=0;o<64;o++){let i=n+(o<<2),a=e+o*9,c=r[a],s=r[a+1],u=r[a+2],f=r[a+3],l=r[a+4],h=r[a+5],d=r[a+6],m=r[a+7],v=r[a+8];t[i]=kt-(c|s<<8|(u&3)<<16),t[i+1]=kt-(u>>2|f<<6|(l&15)<<14),t[i+2]=kt-(l>>4|h<<4|(d&63)<<12),t[i+3]=kt-(d>>6|m<<2|v<<10)}}function mo(t,n,r,e){for(let o=0;o<128;o++){let i=e+(o<<1),a=n+o*5,c=le-r[i],s=le-r[i+1];t[a]=c,t[a+1]=c>>8,t[a+2]=c>>16|s<<4,t[a+3]=s>>4,t[a+4]=s>>12}}function go(t,n,r,e){for(let o=0;o<128;o++){let i=n+(o<<1),a=e+o*5,c=r[a],s=r[a+1],u=r[a+2],f=r[a+3],l=r[a+4];t[i]=le-(c|s<<8|(u&15)<<16),t[i+1]=le-(u>>4|f<<4|l<<12)}}function Pe(){let t=new ArrayBuffer(200);return{st:new Uint8Array(t),st32:new Uint32Array(t)}}function It(t){vt(t),Ee(t),vt(t)}function er(t,n,r,e){let{st:o,st32:i}=t;i.fill(0);let a=0,c=s=>{let u=s.length,f=0;if(a===0&&(s.byteOffset&3)===0&&u>=136){let l=new Uint32Array(s.buffer,s.byteOffset,u>>2),h=0;for(;u-f>=136;){for(let d=0;d<34;d++)i[d]^=l[h+d];It(i),h+=34,f+=136}}for(;f<u;)o[a++]^=s[f++],a===136&&(It(i),a=0)};c(n),r&&c(r),e&&c(e),o[a]^=31,o[135]^=128,It(i)}function Rt(t,n,r,e,o){er(t,n,r,e);let{st:i,st32:a}=t,c=0,s=o.length;for(;c<s;){c>0&&It(a);let u=Math.min(136,s-c);o.set(i.subarray(0,u),c),c+=u}}function wo(t,n,r,e,o,i){let{st:a,st32:c}=t;c.fill(0),a.set(n,0),a[32]=r,a[33]=e,a[34]=31,a[167]=128;let s=0;for(;s<k;){It(c);for(let u=0;u<168&&s<k;u+=3){let f=(a[u]|a[u+1]<<8|a[u+2]<<16)&8388607;f<C&&(o[i+s++]=f)}}}function yn(t,n,r,e,o,i,a){let{st:c,st32:s}=t;s.fill(0),c.set(n,0),c[32]=r,c[33]=e,c[34]=31,c[167]=128;let u=0;for(;u<k;){It(s);for(let f=0;f<168&&u<k;f+=3){let l=(c[f]|c[f+1]<<8|c[f+2]<<16)&8388607;l<C&&(o[u]+=l*i[a+u],u++)}}}function Qn(t,n,r,e,o,i){let{st:a,st32:c}=t;c.fill(0),a.set(n,0),a[64]=r&255,a[65]=r>>8&255,a[66]=31,a[135]=128;let s=0;if(e===2)for(;s<k;){It(c);for(let u=0;u<136&&s<k;u++){let f=a[u],l=f&15,h=f>>4;l<15&&(o[i+s++]=2-(l-(205*l>>10)*5)),h<15&&s<k&&(o[i+s++]=2-(h-(205*h>>10)*5))}}else for(;s<k;){It(c);for(let u=0;u<136&&s<k;u++){let f=a[u],l=f&15,h=f>>4;l<9&&(o[i+s++]=4-l),h<9&&s<k&&(o[i+s++]=4-h)}}}function Jn(t,n,r,e){e.fill(0),er(t,n,null,null);let{st:o,st32:i}=t,a=(o[0]|o[1]<<8|o[2]<<16|o[3]<<24)>>>0,c=(o[4]|o[5]<<8|o[6]<<16|o[7]<<24)>>>0,s=8,u=k-r;for(let f=u;f<k;f++){let l;do s>=136&&(It(i),s=0),l=o[s++];while(l>f);e[f]=e[l];let h=f-u<32?a&1:c&1;f-u<32?a>>>=1:c>>>=1,e[l]=1-(h<<1)}}function xo(t){let n=t===fe,r=2*t;return{highBitsAndPackW1:(a,c,s,u,f)=>{if(n)for(let l=0;l<k;l+=2){let h=a[c+l];h=h+(h>>31&C)|0,h=h-(C-1-h>>31&C)|0,a[c+l]=h;let d=Math.imul(h+127>>7,1025)+(1<<21)>>22&15;s[c+l]=d;let m=a[c+l+1];m=m+(m>>31&C)|0,m=m-(C-1-m>>31&C)|0,a[c+l+1]=m;let v=Math.imul(m+127>>7,1025)+(1<<21)>>22&15;s[c+l+1]=v,u[f++]=d|v<<4}else for(let l=0;l<k;l+=4){let h=a[c+l];h=h+(h>>31&C)|0,h=h-(C-1-h>>31&C)|0,a[c+l]=h;let d=Math.imul(h+127>>7,11275)+(1<<23)>>24;d^=43-d>>31&d,s[c+l]=d;let m=a[c+l+1];m=m+(m>>31&C)|0,m=m-(C-1-m>>31&C)|0,a[c+l+1]=m;let v=Math.imul(m+127>>7,11275)+(1<<23)>>24;v^=43-v>>31&v,s[c+l+1]=v;let _=a[c+l+2];_=_+(_>>31&C)|0,_=_-(C-1-_>>31&C)|0,a[c+l+2]=_;let j=Math.imul(_+127>>7,11275)+(1<<23)>>24;j^=43-j>>31&j,s[c+l+2]=j;let M=a[c+l+3];M=M+(M>>31&C)|0,M=M-(C-1-M>>31&C)|0,a[c+l+3]=M;let I=Math.imul(M+127>>7,11275)+(1<<23)>>24;I^=43-I>>31&I,s[c+l+3]=I,u[f++]=d|v<<6,u[f++]=v>>2|j<<4,u[f++]=j>>4|I<<2}},lowBitsSub:(a,c,s,u)=>{if(n)for(let f=0;f<k;f++){let l=u[f];l=l+(l>>31&C)|0,l=l-(jt-l>>31&C)|0;let h=s[c+f]-l|0;h=h+(h>>31&C)|0,h=h-(C-1-h>>31&C)|0;let d=Math.imul(h+127>>7,1025)+(1<<21)>>22&15,m=h-Math.imul(d,r)|0;m=m-(jt-m>>31&C)|0,a[c+f]=m}else for(let f=0;f<k;f++){let l=u[f];l=l+(l>>31&C)|0,l=l-(jt-l>>31&C)|0;let h=s[c+f]-l|0;h=h+(h>>31&C)|0,h=h-(C-1-h>>31&C)|0;let d=Math.imul(h+127>>7,11275)+(1<<23)>>24;d^=43-d>>31&d;let m=h-Math.imul(d,r)|0;m=m-(jt-m>>31&C)|0,a[c+f]=m}},useHintAndPackW1:(a,c,s,u)=>{if(n)for(let f=0;f<k;f+=2){let l=a[f];l=l+(l>>31&C)|0,l=l-(C-1-l>>31&C)|0;let h=Math.imul(l+127>>7,1025)+(1<<21)>>22&15;if(c[f]){let v=l-Math.imul(h,r)|0;v=v-(jt-v>>31&C)|0,h=v>0?h+1&15:h-1&15}let d=a[f+1];d=d+(d>>31&C)|0,d=d-(C-1-d>>31&C)|0;let m=Math.imul(d+127>>7,1025)+(1<<21)>>22&15;if(c[f+1]){let v=d-Math.imul(m,r)|0;v=v-(jt-v>>31&C)|0,m=v>0?m+1&15:m-1&15}s[u++]=h|m<<4}else{let f=l=>{let h=a[l];h=h+(h>>31&C)|0,h=h-(C-1-h>>31&C)|0;let d=Math.imul(h+127>>7,11275)+(1<<23)>>24;if(d^=43-d>>31&d,c[l]){let m=h-Math.imul(d,r)|0;m=m-(jt-m>>31&C)|0,d=m>0?d===43?0:d+1:d===0?43:d-1}return d};for(let l=0;l<k;l+=4){let h=f(l),d=f(l+1),m=f(l+2),v=f(l+3);s[u++]=h|d<<6,s[u++]=d>>2|m<<4,s[u++]=m>>4|v<<2}}}}}function bo(t){let n=t,{K:r,L:e,GAMMA1:o,GAMMA2:i,TAU:a,ETA:c,OMEGA:s}=n,{CRH_BYTES:u,TR_BYTES:f,C_TILDE_BYTES:l,securityLevel:h}=n;if(![2,4].includes(c))throw new Error("Wrong ETA");if(![kt,le].includes(o))throw new Error("Wrong GAMMA1");if(![tr,fe].includes(i))throw new Error("Wrong GAMMA2");let d=a*c,m=i===fe,v=1/C,{highBitsAndPackW1:_,lowBitsSub:j,useHintAndPackW1:M}=xo(i),I=c===2?96:128,S=o===kt?576:640,D=m?128:192,U=32+r*320,P=64+f+(e+r)*I+r*416,g=l+e*S+s+r,w=c===2?lo:uo,b=c===2?fo:ho,A=o===kt?yo:mo,x=o===kt?po:go,V=(z,H,O,B,G)=>{let F=B,K=B+256,Z=B+512,J=B+768;if(e===7){let X=B+1024,Y=B+1280,dt=B+1536;for(let W=0;W<k;W++){let at=O[F+W]*G[W]+O[K+W]*G[256+W]+O[Z+W]*G[512+W]+O[J+W]*G[768+W]+O[X+W]*G[1024+W]+O[Y+W]*G[1280+W]+O[dt+W]*G[1536+W];z[H+W]=at-(at*v|0)*C|0}}else if(e===5){let X=B+1024;for(let Y=0;Y<k;Y++){let dt=O[F+Y]*G[Y]+O[K+Y]*G[256+Y]+O[Z+Y]*G[512+Y]+O[J+Y]*G[768+Y]+O[X+Y]*G[1024+Y];z[H+Y]=dt-(dt*v|0)*C|0}}else for(let X=0;X<k;X++){let Y=O[F+X]*G[X]+O[K+X]*G[256+X]+O[Z+X]*G[512+X]+O[J+X]*G[768+X];z[H+X]=Y-(Y*v|0)*C|0}},L=(z,H,O,B,G,F)=>{let{st:K,st32:Z}=z;Z.fill(0),K.set(H,0),K[64]=O&255,K[65]=O>>8&255,K[66]=31,K[135]=128;let J=0;for(let X=0;X<4;X++)It(Z),B.set(K.subarray(0,136),J),J+=136;It(Z),B.set(K.subarray(0,S-544),J),x(G,F,B,0)},y=32,p=Object.freeze({info:Object.freeze({type:"internal-ml-dsa"}),lengths:Object.freeze({secretKey:P,publicKey:U,seed:32,signature:g,signRand:y}),keygen:z=>{let H=new Uint8Array(34),O=z===void 0;O&&(z=Vt(32)),nt(z,32,"seed"),H.set(z),O&&Et(z),H[32]=r,H[33]=e;let B=Pe(),G=new Uint8Array(128),F=new Int32Array(e*k),K=new Int32Array(r*k),Z=new Int32Array(e*k),J=new Float64Array(k),X=new Int32Array(k),Y=new Int32Array(k),dt=new Int32Array(k);try{Rt(B,H,null,null,G);let W=G.subarray(0,32),at=G.subarray(32,96),Ut=G.subarray(96,128);for(let q=0;q<e;q++)Qn(B,at,q,c,F,q*k);for(let q=0;q<r;q++)Qn(B,at,e+q,c,K,q*k);Z.set(F);for(let q=0;q<e;q++)Tt(Z,q*k);let wt=new Uint8Array(U);wt.set(W,0);let yt=new Uint8Array(P);yt.set(W,0),yt.set(Ut,32);let xt=64+f;for(let q=0;q<e;q++,xt+=I)w(yt,xt,F,q*k);for(let q=0;q<r;q++,xt+=I)w(yt,xt,K,q*k);for(let q=0,_t=32;q<r;q++,_t+=320,xt+=416){J.fill(0);for(let lt=0;lt<e;lt++)yn(B,W,lt,q,J,Z,lt*k);for(let lt=0;lt<k;lt++){let et=J[lt];X[lt]=et-(et*v|0)*C|0}Xt(X,0),Wn(dt,Y,X,K,q*k),qn(wt,_t,dt),ao(yt,xt,Y)}return Rt(B,wt,null,null,yt.subarray(64,64+f)),{publicKey:wt,secretKey:yt}}finally{Et(B.st,H,G,F,K,Z,X,Y,dt),J.fill(0)}},getPublicKey:z=>{nt(z,P,"secretKey");let H=z.subarray(0,32),O=Pe(),B=new Int32Array(e*k),G=new Int32Array(r*k),F=new Float64Array(k),K=new Int32Array(k),Z=new Int32Array(k);try{let J=64+f;for(let Y=0;Y<e;Y++,J+=I)b(B,Y*k,z,J),Tt(B,Y*k);for(let Y=0;Y<r;Y++,J+=I)b(G,Y*k,z,J);let X=new Uint8Array(U);X.set(H,0);for(let Y=0,dt=32;Y<r;Y++,dt+=320){F.fill(0);for(let W=0;W<e;W++)yn(O,H,W,Y,F,B,W*k);for(let W=0;W<k;W++){let at=F[W];K[W]=at-(at*v|0)*C|0}Xt(K,0),Wn(Z,K,K,G,Y*k),qn(X,dt,Z)}return X}finally{Et(O.st,B,G,K,Z),F.fill(0)}},sign:(z,H,O={})=>{O=_e(O,Vn),O=Zn(O,Vn);let{extraEntropy:B,externalMu:G=!1}=O;G?nt(z,u,"mu"):nt(z,void 0,"msg");let F=B===!1||B===void 0,K=B===!1?new Uint8Array(32):B===void 0?Vt(y):B;nt(K,32,"extraEntropy");let Z=new Int32Array(e*k),J=new Int32Array(r*k),X=new Int32Array(r*k);try{nt(H,P,"secretKey");let st=64+f;for(let rt=0;rt<e;rt++,st+=I)b(Z,rt*k,H,st),Tt(Z,rt*k);for(let rt=0;rt<r;rt++,st+=I)b(J,rt*k,H,st),Tt(J,rt*k);for(let rt=0;rt<r;rt++,st+=416)so(X,rt*k,H,st),Tt(X,rt*k)}catch(st){throw Et(Z,J,X),F&&Et(K),st}let Y=H.subarray(0,32),dt=H.subarray(32,64),W=H.subarray(64,64+f),at=Pe(),Ut=new Int32Array(r*e*k),wt=G?z:new Uint8Array(u),yt=new Uint8Array(u),xt=new Uint8Array(S),q=new Int32Array(e*k),_t=new Int32Array(e*k),lt=new Int32Array(r*k),et=new Uint8Array(r*k),bt=new Uint8Array(u+r*D),Mt=new Uint8Array(l),Ot=new Int32Array(k),tt=new Int32Array(e*k),ft=new Int32Array(k),Nt=new Int32Array(r*k),$t=new Uint8Array(s+r);try{for(let st=0;st<r;st++)for(let rt=0;rt<e;rt++)wo(at,Y,rt,st,Ut,(st*e+rt)*k);G||Rt(at,W,z,null,wt),Rt(at,dt,K,wt,yt),F&&Et(K),bt.set(wt,0);t:for(let st=0;;){for(let Q=0;Q<e;Q++,st++)L(at,yt,st,xt,q,Q*k);_t.set(q);for(let Q=0;Q<e;Q++)Tt(_t,Q*k);for(let Q=0,pt=u;Q<r;Q++,pt+=D){let ut=Q*k;V(lt,ut,Ut,Q*e*k,_t),Xt(lt,ut),_(lt,ut,et,bt,pt)}Rt(at,bt,null,null,Mt),Jn(at,Mt,a,Ot),Tt(Ot,0);for(let Q=0;Q<e;Q++){let pt=Q*k;dn(ft,Z,pt,Ot),Xt(ft,0),Xn(ft);for(let ut=0;ut<k;ut++)tt[pt+ut]=ft[ut]+q[pt+ut]|0;if(Le(tt,pt,o-d))continue t}for(let Q=0;Q<r;Q++){let pt=Q*k;if(dn(ft,J,pt,Ot),Xt(ft,0),j(Nt,pt,lt,ft),Le(Nt,pt,i-d))continue t}let rt=0;$t.fill(0);for(let Q=0;Q<r;Q++){let pt=Q*k;if(dn(ft,X,pt,Ot),Xt(ft,0),Xn(ft),Le(ft,0,i))continue t;for(let ut=0;ut<k;ut++){let $e=Nt[pt+ut]+ft[ut]|0;if($e>i||$e<-i||$e===-i&&et[pt+ut]!==0){if(rt>=s)continue t;$t[rt++]=ut}}$t[s+Q]=rt}let we=new Uint8Array(g);we.set(Mt,0);let Ne=l;for(let Q=0;Q<e;Q++,Ne+=S)A(we,Ne,tt,Q*k);return we.set($t,Ne),we}}finally{Et(at.st,Ut,Z,J,X,yt,xt,q,_t,lt,et,bt,Mt,Ot,tt,ft,Nt,$t),F&&Et(K),G||Et(wt)}},verify:(z,H,O,B={})=>{B=Zn(B,no);let{externalMu:G=!1}=B;G?nt(H,u,"mu"):nt(H,void 0,"msg"),nt(O,U,"publicKey"),nt(z,g,"signature");let F=Lt(z),K=F.subarray(0,l),Z=l+e*S,J=0;for(let et=0;et<r;et++){let bt=F[Z+s+et];if(bt<J||bt>s)return!1;for(let Mt=J+1;Mt<bt;Mt++)if(F[Z+Mt]<=F[Z+Mt-1])return!1;J=bt}for(let et=J;et<s;et++)if(F[Z+et]!==0)return!1;let X=new Int32Array(e*k);for(let et=0;et<e;et++){if(x(X,et*k,F,l+et*S),Le(X,et*k,o-d))return!1;Tt(X,et*k)}let Y=Pe(),dt=O.subarray(0,32),W=new Uint8Array(f);Rt(Y,O,null,null,W);let at=G?H:new Uint8Array(u);G||Rt(Y,W,H,null,at);let Ut=new Int32Array(k);Jn(Y,K,a,Ut),Tt(Ut,0);let wt=new Uint8Array(u+r*D);wt.set(at,0);let yt=new Float64Array(k),xt=new Int32Array(k),q=new Int32Array(k),_t=new Uint8Array(k);for(let et=0,bt=0,Mt=u;et<r;et++,Mt+=D){co(q,O,32+et*320);for(let tt=0;tt<k;tt++)q[tt]<<=ne;Tt(q,0),yt.fill(0);for(let tt=0;tt<e;tt++)yn(Y,dt,tt,et,yt,X,tt*k);for(let tt=0;tt<k;tt++){let ft=q[tt],Nt=Ut[tt],$t=Math.imul(ft,Nt)-Math.imul(ft*Nt*v|0,C)|0,st=yt[tt]-$t;xt[tt]=st-(st*v|0)*C|0}Xt(xt,0);let Ot=F[Z+s+et];for(let tt=bt;tt<Ot;tt++)_t[F[Z+tt]]=1;M(xt,_t,wt,Mt);for(let tt=bt;tt<Ot;tt++)_t[F[Z+tt]]=0;bt=Ot}let lt=new Uint8Array(l);return Rt(Y,wt,null,null,lt),Zt(K,lt)}});return Object.freeze({info:Object.freeze({type:"ml-dsa"}),internal:p,securityLevel:h,keygen:p.keygen,lengths:p.lengths,getPublicKey:p.getPublicKey,sign:(z,H,O={})=>{O=_e(O);let B=an(z,O.context),G=p.sign(B,H,{extraEntropy:O.extraEntropy,externalMu:!1});return Et(B),G},verify:(z,H,O,B={})=>(B=cn(B),nt(z,void 0,"signature"),p.verify(z,an(H,B.context),O,{externalMu:!1})),prehash:z=>{sn(z,h);let H=z;return Object.freeze({info:Object.freeze({type:"hashml-dsa"}),securityLevel:h,lengths:p.lengths,keygen:p.keygen,getPublicKey:p.getPublicKey,sign:(O,B,G={})=>{G=_e(G);let F=ln(H,O,G.context),K=p.sign(F,B,{extraEntropy:G.extraEntropy,externalMu:!1});return Et(F),K},verify:(O,B,G,F={})=>(F=cn(F),nt(O,void 0,"signature"),p.verify(O,ln(H,B,F.context),G,{externalMu:!1}))})}})}var ue=bo({...io[3],CRH_BYTES:64,TR_BYTES:64,C_TILDE_BYTES:48,securityLevel:192});function Ao(t,n){var r=Object.setPrototypeOf;r?r(t,n):t.__proto__=n}function vo(t,n){n===void 0&&(n=t.constructor);var r=Error.captureStackTrace;r&&r(t,n)}var Mo=(function(){var t=function(r,e){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(o,i){o.__proto__=i}||function(o,i){for(var a in i)Object.prototype.hasOwnProperty.call(i,a)&&(o[a]=i[a])},t(r,e)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),nr=(function(t){Mo(n,t);function n(r,e){var o=this.constructor,i=t.call(this,r,e)||this;return Object.defineProperty(i,"name",{value:o.name,enumerable:!1,configurable:!0}),Ao(i,o.prototype),vo(i),i}return n})(Error);var Eo=(function(){var t=function(n,r){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,o){e.__proto__=o}||function(e,o){for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(e[i]=o[i])},t(n,r)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),ko=(function(t){Eo(n,t);function n(r){r===void 0&&(r=void 0);var e=t.call(this,r)||this;return e.message=r,e}return n.prototype.getKind=function(){var r=this.constructor;return r.kind},n.kind="Exception",n})(nr),Gt=ko;var _o=(function(){var t=function(n,r){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,o){e.__proto__=o}||function(e,o){for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(e[i]=o[i])},t(n,r)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),Io=(function(t){_o(n,t);function n(){return t!==null&&t.apply(this,arguments)||this}return n.kind="IllegalArgumentException",n})(Gt),mt=Io;var So=(function(){function t(){}return t.prototype.exp=function(n){return this.expTable[n]},t.prototype.log=function(n){if(n===0)throw new mt;return this.logTable[n]},t.addOrSubtract=function(n,r){return n^r},t})(),Wt=So;var Oo=(function(){function t(){}return t.arraycopy=function(n,r,e,o,i){if(n===e&&r<o)for(o+=i-1,r+=i-1;i--;)e[o--]=n[r--];else for(;i--;)e[o++]=n[r++]},t.currentTimeMillis=function(){return Date.now()},t})(),re=Oo;var To=(function(){function t(n,r){if(r.length===0)throw new mt;this.field=n;var e=r.length;if(e>1&&r[0]===0){for(var o=1;o<e&&r[o]===0;)o++;o===e?this.coefficients=Int32Array.from([0]):(this.coefficients=new Int32Array(e-o),re.arraycopy(r,o,this.coefficients,0,this.coefficients.length))}else this.coefficients=r}return t.prototype.getCoefficients=function(){return this.coefficients},t.prototype.getDegree=function(){return this.coefficients.length-1},t.prototype.isZero=function(){return this.coefficients[0]===0},t.prototype.getCoefficient=function(n){return this.coefficients[this.coefficients.length-1-n]},t.prototype.evaluateAt=function(n){if(n===0)return this.getCoefficient(0);var r=this.coefficients,e;if(n===1){e=0;for(var o=0,i=r.length;o!==i;o++){var a=r[o];e=Wt.addOrSubtract(e,a)}return e}e=r[0];for(var c=r.length,s=this.field,o=1;o<c;o++)e=Wt.addOrSubtract(s.multiply(n,e),r[o]);return e},t.prototype.addOrSubtract=function(n){if(!this.field.equals(n.field))throw new mt("GenericGFPolys do not have same GenericGF field");if(this.isZero())return n;if(n.isZero())return this;var r=this.coefficients,e=n.coefficients;if(r.length>e.length){var o=r;r=e,e=o}var i=new Int32Array(e.length),a=e.length-r.length;re.arraycopy(e,0,i,0,a);for(var c=a;c<e.length;c++)i[c]=Wt.addOrSubtract(r[c-a],e[c]);return new t(this.field,i)},t.prototype.multiply=function(n){if(!this.field.equals(n.field))throw new mt("GenericGFPolys do not have same GenericGF field");if(this.isZero()||n.isZero())return this.field.getZero();for(var r=this.coefficients,e=r.length,o=n.coefficients,i=o.length,a=new Int32Array(e+i-1),c=this.field,s=0;s<e;s++)for(var u=r[s],f=0;f<i;f++)a[s+f]=Wt.addOrSubtract(a[s+f],c.multiply(u,o[f]));return new t(c,a)},t.prototype.multiplyScalar=function(n){if(n===0)return this.field.getZero();if(n===1)return this;for(var r=this.coefficients.length,e=this.field,o=new Int32Array(r),i=this.coefficients,a=0;a<r;a++)o[a]=e.multiply(i[a],n);return new t(e,o)},t.prototype.multiplyByMonomial=function(n,r){if(n<0)throw new mt;if(r===0)return this.field.getZero();for(var e=this.coefficients,o=e.length,i=new Int32Array(o+n),a=this.field,c=0;c<o;c++)i[c]=a.multiply(e[c],r);return new t(a,i)},t.prototype.divide=function(n){if(!this.field.equals(n.field))throw new mt("GenericGFPolys do not have same GenericGF field");if(n.isZero())throw new mt("Divide by 0");for(var r=this.field,e=r.getZero(),o=this,i=n.getCoefficient(n.getDegree()),a=r.inverse(i);o.getDegree()>=n.getDegree()&&!o.isZero();){var c=o.getDegree()-n.getDegree(),s=r.multiply(o.getCoefficient(o.getDegree()),a),u=n.multiplyByMonomial(c,s),f=r.buildMonomial(c,s);e=e.addOrSubtract(f),o=o.addOrSubtract(u)}return[e,o]},t.prototype.toString=function(){for(var n="",r=this.getDegree();r>=0;r--){var e=this.getCoefficient(r);if(e!==0){if(e<0?(n+=" - ",e=-e):n.length>0&&(n+=" + "),r===0||e!==1){var o=this.field.log(e);o===0?n+="1":o===1?n+="a":(n+="a^",n+=o)}r!==0&&(r===1?n+="x":(n+="x^",n+=r))}}return n},t})(),St=To;var jo=(function(){function t(){}return t.numberOfTrailingZeros=function(n){var r;if(n===0)return 32;var e=31;return r=n<<16,r!==0&&(e-=16,n=r),r=n<<8,r!==0&&(e-=8,n=r),r=n<<4,r!==0&&(e-=4,n=r),r=n<<2,r!==0&&(e-=2,n=r),e-(n<<1>>>31)},t.numberOfLeadingZeros=function(n){if(n===0)return 32;var r=1;return n>>>16||(r+=16,n<<=16),n>>>24||(r+=8,n<<=8),n>>>28||(r+=4,n<<=4),n>>>30||(r+=2,n<<=2),r-=n>>>31,r},t.toHexString=function(n){return n.toString(16)},t.toBinaryString=function(n){return String(parseInt(String(n),2))},t.bitCount=function(n){return n=n-(n>>>1&1431655765),n=(n&858993459)+(n>>>2&858993459),n=n+(n>>>4)&252645135,n=n+(n>>>8),n=n+(n>>>16),n&63},t.truncDivision=function(n,r){return Math.trunc(n/r)},t.parseInt=function(n,r){return r===void 0&&(r=void 0),parseInt(n,r)},t.MIN_VALUE_32_BITS=-2147483648,t.MAX_VALUE=Number.MAX_SAFE_INTEGER,t})(),rr=jo;var Co=(function(){var t=function(n,r){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,o){e.__proto__=o}||function(e,o){for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(e[i]=o[i])},t(n,r)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),Uo=(function(t){Co(n,t);function n(){return t!==null&&t.apply(this,arguments)||this}return n.kind="ArithmeticException",n})(Gt),or=Uo;var Lo=(function(){var t=function(n,r){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,o){e.__proto__=o}||function(e,o){for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(e[i]=o[i])},t(n,r)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),Po=(function(t){Lo(n,t);function n(r,e,o){var i=t.call(this)||this;i.primitive=r,i.size=e,i.generatorBase=o;for(var a=new Int32Array(e),c=1,s=0;s<e;s++)a[s]=c,c*=2,c>=e&&(c^=r,c&=e-1);i.expTable=a;for(var u=new Int32Array(e),s=0;s<e-1;s++)u[a[s]]=s;return i.logTable=u,i.zero=new St(i,Int32Array.from([0])),i.one=new St(i,Int32Array.from([1])),i}return n.prototype.getZero=function(){return this.zero},n.prototype.getOne=function(){return this.one},n.prototype.buildMonomial=function(r,e){if(r<0)throw new mt;if(e===0)return this.zero;var o=new Int32Array(r+1);return o[0]=e,new St(this,o)},n.prototype.inverse=function(r){if(r===0)throw new or;return this.expTable[this.size-this.logTable[r]-1]},n.prototype.multiply=function(r,e){return r===0||e===0?0:this.expTable[(this.logTable[r]+this.logTable[e])%(this.size-1)]},n.prototype.getSize=function(){return this.size},n.prototype.getGeneratorBase=function(){return this.generatorBase},n.prototype.toString=function(){return"GF(0x"+rr.toHexString(this.primitive)+","+this.size+")"},n.prototype.equals=function(r){return r===this},n.AZTEC_DATA_12=new n(4201,4096,1),n.AZTEC_DATA_10=new n(1033,1024,1),n.AZTEC_DATA_6=new n(67,64,1),n.AZTEC_PARAM=new n(19,16,1),n.QR_CODE_FIELD_256=new n(285,256,0),n.DATA_MATRIX_FIELD_256=new n(301,256,1),n.AZTEC_DATA_8=n.DATA_MATRIX_FIELD_256,n.MAXICODE_FIELD_64=n.AZTEC_DATA_6,n})(Wt),he=Po;var Bo=(function(){function t(n){this.field=n,this.cachedGenerators=[],this.cachedGenerators.push(new St(n,Int32Array.from([1])))}return t.prototype.buildGenerator=function(n){var r=this.cachedGenerators;if(n>=r.length)for(var e=r[r.length-1],o=this.field,i=r.length;i<=n;i++){var a=e.multiply(new St(o,Int32Array.from([1,o.exp(i-1+o.getGeneratorBase())])));r.push(a),e=a}return r[n]},t.prototype.encode=function(n,r){if(r===0)throw new mt("No error correction bytes");var e=n.length-r;if(e<=0)throw new mt("No data bytes provided");var o=this.buildGenerator(r),i=new Int32Array(e);re.arraycopy(n,0,i,0,e);var a=new St(this.field,i);a=a.multiplyByMonomial(r,1);for(var c=a.divide(o)[1],s=c.getCoefficients(),u=r-s.length,f=0;f<u;f++)n[e+f]=0;re.arraycopy(s,0,n,e+u,s.length)},t})(),ir=Bo;var Do=(function(){var t=function(n,r){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,o){e.__proto__=o}||function(e,o){for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(e[i]=o[i])},t(n,r)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),Ro=(function(t){Do(n,t);function n(){return t!==null&&t.apply(this,arguments)||this}return n.kind="ReedSolomonException",n})(Gt),de=Ro;var Go=(function(){var t=function(n,r){return t=Object.setPrototypeOf||{__proto__:[]}instanceof Array&&function(e,o){e.__proto__=o}||function(e,o){for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(e[i]=o[i])},t(n,r)};return function(n,r){if(typeof r!="function"&&r!==null)throw new TypeError("Class extends value "+String(r)+" is not a constructor or null");t(n,r);function e(){this.constructor=n}n.prototype=r===null?Object.create(r):(e.prototype=r.prototype,new e)}})(),zo=(function(t){Go(n,t);function n(){return t!==null&&t.apply(this,arguments)||this}return n.kind="IllegalStateException",n})(Gt),cr=zo;var Fo=(function(){function t(n){this.field=n}return t.prototype.decode=function(n,r){this.decodeWithECCount(n,r)},t.prototype.decodeWithECCount=function(n,r){for(var e=this.field,o=new St(e,n),i=new Int32Array(r),a=!0,c=0;c<r;c++){var s=o.evaluateAt(e.exp(c+e.getGeneratorBase()));i[i.length-1-c]=s,s!==0&&(a=!1)}if(a)return 0;for(var u=new St(e,i),f=this.runEuclideanAlgorithm(e.buildMonomial(r,1),u,r),l=f[0],h=f[1],d=this.findErrorLocations(l),m=this.findErrorMagnitudes(h,d),c=0;c<d.length;c++){var v=n.length-1-e.log(d[c]);if(v<0)throw new de("Bad error location");n[v]=he.addOrSubtract(n[v],m[c])}return d.length},t.prototype.runEuclideanAlgorithm=function(n,r,e){if(n.getDegree()<r.getDegree()){var o=n;n=r,r=o}for(var i=this.field,a=n,c=r,s=i.getZero(),u=i.getOne();c.getDegree()>=(e/2|0);){var f=a,l=s;if(a=c,s=u,a.isZero())throw new de("r_{i-1} was zero");c=f;for(var h=i.getZero(),d=a.getCoefficient(a.getDegree()),m=i.inverse(d);c.getDegree()>=a.getDegree()&&!c.isZero();){var v=c.getDegree()-a.getDegree(),_=i.multiply(c.getCoefficient(c.getDegree()),m);h=h.addOrSubtract(i.buildMonomial(v,_)),c=c.addOrSubtract(a.multiplyByMonomial(v,_))}if(u=h.multiply(s).addOrSubtract(l),c.getDegree()>=a.getDegree())throw new cr("Division algorithm failed to reduce polynomial?")}var j=u.getCoefficient(0);if(j===0)throw new de("sigmaTilde(0) was zero");var M=i.inverse(j),I=u.multiplyScalar(M),S=c.multiplyScalar(M);return[I,S]},t.prototype.findErrorLocations=function(n){var r=n.getDegree();if(r===1)return Int32Array.from([n.getCoefficient(1)]);for(var e=new Int32Array(r),o=0,i=this.field,a=1;a<i.getSize()&&o<r;a++)n.evaluateAt(a)===0&&(e[o]=i.inverse(a),o++);if(o!==r)throw new de("Error locator degree does not match number of roots");return e},t.prototype.findErrorMagnitudes=function(n,r){for(var e=r.length,o=new Int32Array(e),i=this.field,a=0;a<e;a++){for(var c=i.inverse(r[a]),s=1,u=0;u<e;u++)if(a!==u){var f=i.multiply(r[u],c),l=(f&1)===0?f|1:f&-2;s=i.multiply(s,l)}o[a]=i.multiply(n.evaluateAt(c),i.inverse(s)),i.getGeneratorBase()!==0&&(o[a]=i.multiply(o[a],c))}return o},t})(),ar=Fo;var Ko=new ir(he.QR_CODE_FIELD_256),Ho=new ar(he.QR_CODE_FIELD_256),gn=new TextEncoder,wn=gn.encode("did:meme/studio/v1"),Be=["Message","Public key","Signature","Ciphertext","Binary"],Pt=3407,Ct=t=>crypto.getRandomValues(new Uint8Array(t)),ye=()=>"m1."+btoa(String.fromCharCode(...Ct(32))).replaceAll("+","-").replaceAll("/","_").slice(0,-1);function fr(t){if(!t.startsWith("m1.")){if(t.trim().length<12)throw Error("Use a generated key or a passphrase of at least 12 characters.");return gn.encode(t.normalize("NFC"))}if(!/^m1\.[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(t))throw Error("Incomplete or invalid key.");return Uint8Array.from(atob(t.slice(3).replaceAll("-","+").replaceAll("_","/")+"="),n=>n.charCodeAt(0))}async function ur(t,n){let r=fr(t),e=t.startsWith("m1.")?{name:"HKDF",info:wn}:{name:"PBKDF2",iterations:6e5},o=await crypto.subtle.importKey("raw",r,e.name,!1,["deriveBits"]),i=new Uint8Array(await crypto.subtle.deriveBits({...e,salt:n,hash:"SHA-256"},o,512));return Promise.all(["AES-GCM","AES-CTR"].map((a,c)=>crypto.subtle.importKey("raw",i.slice(c*32,c*32+32),a,!1,c?["encrypt"]:["encrypt","decrypt"])))}function sr(t,n){let r=new Int32Array(t.length+n);return r.set(t),Ko.encode(r,n),Uint8Array.from(r)}function lr(t,n){let r=Int32Array.from(t);return Ho.decode(r,n),Uint8Array.from(r.subarray(0,-n))}async function hr(t,n){let r=[],e=[];if(n.startsWith("m1.")){let i=await crypto.subtle.importKey("raw",fr(n),"HKDF",!1,["deriveKey"]),a=await crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:wn,info:gn.encode("bootstrap-v1")},i,{name:"AES-CTR",length:256},!1,["encrypt"]),s=(await xn(a,t)).slice(0,768),u=new Set(s);for(let f=0;f<t;f++)u.has(f)||e.push(f);return{header:s,body:e}}let o=0;for(let i=0;i<t;i++)i===Math.floor(o*t/768)?(r.push(i),o++):e.push(i);return{header:r,body:e}}async function xn(t,n){let r=await crypto.subtle.encrypt({name:"AES-CTR",counter:new Uint8Array(16),length:64},t,new Uint8Array(n*16)),e=new DataView(r),o=Array.from({length:n},(i,a)=>a);return o.sort((i,a)=>{for(let c=0;c<16;c+=4){let s=e.getUint32(i*16+c)-e.getUint32(a*16+c);if(s)return s}return i-a}),o}function dr(t,n){return{name:"AES-GCM",iv:n,additionalData:new Uint8Array([...wn,...t])}}async function De(t,n,r,e){if(!Number.isInteger(n)||!Be[n]||!r.length||r.length>Pt||e<37488)throw Error("Invalid payload size or type.");let o=Ct(16),i=Ct(12),[a,c]=await ur(t,o),s=Ct(Pt+3);s.set([n,r.length>>8,r.length&255]),s.set(r,3);let u=new Uint8Array(await crypto.subtle.encrypt(dr(o,i),a,s)),{header:f,body:l}=await hr(e,t),h=await xn(c,Math.floor(l.length/8)),d=Ct(e).map(_=>_&1),m=sr(o,16);for(let _=0;_<768;_++)d[f[_]]=m[(_>>3)%32]>>_%8&1;let v=new Uint8Array([...i,...u]);for(let _=0;_<18;_++){let j=sr(v.subarray(_*191,_*191+191),64);for(let M=0;M<255;M++)for(let I=0;I<8;I++)d[l[h[255*_+M]*8+I]]=j[M]>>I&1}return d}async function Re(t,n){let{header:r,body:e}=await hr(n.length,t),o=new Uint8Array(32);for(let d=0;d<256;d++)n[r[d]]+n[r[d+256]]+n[r[d+512]]>=2&&(o[d>>3]|=1<<d%8);let i=lr(o,16),[a,c]=await ur(t,i),s=await xn(c,Math.floor(e.length/8)),u=new Uint8Array(3438);for(let d=0;d<18;d++){let m=new Uint8Array(255);for(let v=0;v<255;v++)for(let _=0;_<8;_++)m[v]|=n[e[s[255*d+v]*8+_]]<<_;u.set(lr(m,64),191*d)}let f=new Uint8Array(await crypto.subtle.decrypt(dr(i,u.slice(0,12)),a,u.slice(12))),l=f[0],h=f[1]*256+f[2];if(!Be[l]||!h||h>Pt)throw Error("Invalid message");return{type:l,data:f.slice(3,3+h)}}var No=[["#18315c","#ab7197","#ffb470","#ffe9ac","#a6687b","#764e70","#47385c","#262946","#192338"],["#276d85","#90c8b8","#f3e5b3","#fff4cd","#86a8a0","#538682","#36656c","#204652","#17303d"],["#161e44","#394f91","#bc98d2","#feefda","#736da4","#53518d","#393964","#28294e","#161d37"]];function Ge(t){let n=document.createElement("canvas");n.width=n.height=896;let r=n.getContext("2d"),e=No[t],o=Math.random,i=(M,I)=>M+o()*(I-M);function a(M,I,S){let D=r.createLinearGradient(0,M,0,I);return S.forEach((U,P)=>D.addColorStop(P/(S.length-1),U)),D}function c(M,I,S,D){r.fillStyle=D,r.beginPath(),r.arc(M,I,S,0,2*Math.PI),r.fill()}function s(M,I){r.fillStyle=I,r.beginPath();for(let[S,D]of M)r.lineTo(S,D);r.closePath(),r.fill()}let u=i(230,666),f=i(200,315),l=i(74,122);r.fillStyle=a(0,505,e.slice(0,3)),r.fillRect(0,0,896,896);for(let M=0;M<(t===2?650:90);M++)c(o()*896,o()*360,o()**4*1.7+.4,e[3]+"ab");let h=r.createRadialGradient(u,f,l*.9,u,f,l*2.8);h.addColorStop(0,e[3]+"55"),h.addColorStop(1,e[3]+"00"),c(u,f,l*2.8,h),c(u,f,l,e[3]);for(let M=0;M<23;M++){let I=i(-60,910),S=i(135,408);for(let D=0;D<10;D++)r.fillStyle=e[3]+"1c",r.fillRect(I+i(-95,70),S+i(-6,6),i(40,155),i(1,4))}function d(M,I,S){let D=new Float32Array(1025);D[0]=M+S,D[1024]=M-S;function U(P,g,w){if(g-P<=1)return;let b=(P+g)/2;D[b]=(D[P]+D[g])/2+i(-w,w),U(P,b,w*.58),U(b,g,w*.58)}return U(0,1024,I),D}function m(M,I,S,D){r.fillStyle=D,r.fillRect(M-S*.013,I-S,S*.026,S+1);for(let U=0;U<10;U++){let P=I-S*(1-U*.087),g=S*(.04+.013*U);s([[M,P],[M-g*i(.7,1.15),P+S*.18],[M,P+S*.15],[M+g*i(.7,1.15),P+S*.18]],D)}}let v=594;for(let M=0;M<4;M++){let I=d(365+M*69,72-M*11,(M%2?1:-1)*i(42,104));for(let S=0;S<896;S++)I[S]=Math.min(v,I[S]+Math.sin(S/896*Math.PI)*55);if(s([[0,v],...Array.from({length:896},(S,D)=>[D,I[D]]),[896,v]],e[M+4]),M>1)for(let S=0;S<896;S+=2)m(S,I[S],i(4,10+M*6),e[M+4])}let _=a(v,896,[e[2],e[5],e[7]]);r.fillStyle=_,r.fillRect(0,v,896,896-v);for(let M=0;M<5500;M++){let I=i(v,896),S=(I-v)/302,D=o()*896;r.fillStyle=(o()<.45?e[3]:e[7])+"35",r.fillRect(D,I,i(1,25)*(S+.4),i(.5,2)),M<800&&(r.fillStyle=e[3]+"72",r.fillRect(u+(o()-o())*(50+S*114),I,i(2,32),i(.6,2)))}for(let M of[0,1]){let I=i(245,445),S=d(770,30,-30);for(let D=0;D<I;D++){let U=S[D]+(D/I)**1.4*205,P=M?895-D:D;r.fillStyle=e[8],r.fillRect(P,U,1,896-U),D%9===0&&m(P,U,i(36,310)*(1-D/I)+16,e[8])}}let j=r.getImageData(0,0,896,896);for(let M=0;M<j.data.length;M+=4){let I=Math.round((o()-o())*19);for(let S=0;S<3;S++)j.data[M+S]=Math.max(10,Math.min(245,j.data[M+S]+I))}return r.putImageData(j,0,0),n}var ze=[[1,1],[2,0],[0,2]].map(([t,n])=>Float64Array.from({length:64},(r,e)=>{let o=(i,a)=>Math.cos((2*a+1)*Math.PI*i/16)*(i?.5:Math.SQRT1_2/2);return o(t,e>>3)*o(n,e%8)}));function bn(t,n){return t/n>1.92?[1280,640]:n/t>1.92?[640,1280]:t/n>1.46?[1152,704]:n/t>1.46?[704,1152]:t/n>1.13?[1024,800]:n/t>1.13?[800,1024]:[896,896]}function qt(t,n,r){let e=document.createElement("canvas");e.width=n,e.height=r;let o=e.getContext("2d",{willReadFrequently:!0});o.imageSmoothingQuality="high",o.fillStyle="white",o.fillRect(0,0,n,r);let i=Math.max(n/t.width,r/t.height);return o.drawImage(t,(n-t.width*i)/2,(r-t.height*i)/2,t.width*i,t.height*i),e}function oe(t,n,r){let{width:e,height:o,data:i}=t,a=new Uint8Array(e*o*3/64),c=new Int32Array(64),s=new Float64Array(3),u=new Float64Array(3),f=0;for(let l=0;l<o;l+=8)for(let h=0;h<e;h+=8){for(let d=0;d<64;d++)c[d]=4*((l+(d>>3))*e+h+d%8);for(let d=0;d<(r?3:1);d++){u.fill(0);for(let m=0;m<64;m++){let v=c[m],_=.299*i[v]+.587*i[v+1]+.114*i[v+2];for(let j=0;j<3;j++)u[j]+=ze[j][m]*_}for(let m=0;m<3;m++){if(!r){a[f+m]=Math.round(u[m]/n)&1;continue}let v=r[f+m];d||(s[m]=(2*Math.round((u[m]/n-v)/2)+v)*n),u[m]=s[m]-u[m]}if(r)for(let m=0;m<64;m++){let v=c[m],_=u[0]*ze[0][m]+u[1]*ze[1][m]+u[2]*ze[2][m];for(let j=0;j<3;j++)i[v+j]+=_}}f+=3}return a}var R=t=>document.getElementById(t),An=new TextEncoder,gr=(t,n)=>t.length===n.length&&t.every((r,e)=>r===n[e]),pe=t=>t[Ct(1)[0]%t.length],yr=Pt-1088-12-16;function $o(){return pe(["Meet me","Leave the map","Look for the lantern","Wait for the ferry"])+" "+pe(["by the lake","at the old bridge","near the pines","below the ridge"])+" "+pe(["at dawn","after sunset","at midnight","before the rain"])+". "+pe(["\u{1F989}","\u{1F332}","\u{1F319}","\u26F5"])+" "+Array.from(Ct(3),t=>t.toString(16).padStart(2,"0")).join("")}async function pr(t){try{let n=await crypto.subtle.importKey("raw",t,"HKDF",!1,["deriveKey"]);return await crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array,info:An.encode("did:meme/example/kem/v1")},n,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}finally{t.fill(0)}}async function Yo(t,n){if(t==="kem"){if(!n.length||n.length>yr)throw Error("Enter 1\u20132,291 UTF-8 bytes.");let o=se.keygen();try{let{cipherText:i,sharedSecret:a}=se.encapsulate(o.publicKey),c=Ct(12),s=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:c},await pr(a),n));return{type:3,data:new Uint8Array([...i,...c,...s]),clear:()=>o.secretKey.fill(0),async check(u){let f=await pr(se.decapsulate(u.slice(0,1088),o.secretKey)),l=new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(1088,1100)},f,u.slice(1100)));if(!gr(l,n))throw Error("Decryption mismatch");return"Decrypted \xB7 "+new TextDecoder().decode(l)}}}catch(i){throw o.secretKey.fill(0),i}}if(t==="sign"){if(!n.length||n.length>yr)throw Error("Enter 1\u20132,291 UTF-8 bytes.");let{secretKey:o,publicKey:i}=ue.keygen();try{return{type:2,data:ue.sign(n,o),check(c){if(!ue.verify(c,n,i))throw Error("Signature mismatch");return"Signature verified against the example message."}}}finally{o.fill(0)}}if(t==="full")return{type:4,data:Ct(Pt),check:()=>"All 3,407 random bytes matched."};let{publicKey:r,secretKey:e}=(t==="kemKey"?se:ue).keygen();return e.fill(0),{type:1,data:r,check:()=>"Public key matched byte for byte."}}var Fe=(t,n,r)=>new Promise((e,o)=>t.toBlob(i=>i?e(i):o(Error("Image export failed.")),n,r)),zt,Bt=0;function Ke(){if(Bt++,zt){zt.payload.clear?.();for(let t of zt.urls)URL.revokeObjectURL(t)}zt=null,R("demoKey").value="",R("demoKey").type="password",R("seeKey").textContent="Show",R("demoResults").hidden=!0,R("report").replaceChildren(),R("summary").textContent=R("demoStatus").textContent="",R("demoSize").textContent="",R("demoPng").hidden=!0,R("demoCanvas").width=1,R("demoCanvas").hidden=!0,R("demoPng").removeAttribute("href"),R("demoJpg").removeAttribute("href"),R("demoJpg").hidden=!0,R("again").disabled=!1,R("retest").disabled=!1}async function Vo(t,n){let r=await createImageBitmap(t);try{let e=qt(r,896,896).getContext("2d");return await Re(n,oe(e.getImageData(0,0,896,896),26))}finally{r.close()}}async function Zo(t,n,r=!1){let e=await Vo(n,r?ye():t.secret).catch(()=>null);return r?e?null:"Rejected":!e||e.type!==t.payload.type||!gr(e.data,t.payload.data)?null:t.payload.check(e.data)}function Xo(t,n,r="Exact match"){let e=document.createElement("div");e.className="row testline";let o=document.createElement("span");o.textContent=t;let i=document.createElement("b");i.textContent=n?r:"Failed",n||(i.className="error"),e.append(o,i),R("report").append(e)}function mr(t,n,r){let e=URL.createObjectURL(n);r.urls.push(e),R(t).href=e,R(t).hidden=!1,R(t).textContent=(t==="demoPng"?"PNG":"JPEG")+" \xB7 "+Math.ceil(n.size/1e3)+" KB"}async function wr(t){let n=++Bt;R("retest").disabled=!0,R("report").replaceChildren(),R("demoStatus").textContent="Reading the exported files\u2026";let r=await Fe(R("demoCanvas"),"image/jpeg",.8),e=await Fe(qt(R("demoCanvas"),672,672),"image/jpeg",.8),o=[["Original PNG",t.png],["JPEG \xB7 94%",t.jpg],["JPEG \xB7 80%",r],["672 \xD7 672 \xB7 JPEG 80%",e],["Wrong shared key",t.png,!0]];for(let[i,a,c]of o){if(n!==Bt)return;let s=await Zo(t,a,c);if(n!==Bt)return;if(Xo(i,!!s,c?"Rejected":"Exact match"),a===t.png&&!c){if(!s)throw Error("PNG recovery failed. Generate a new example.");R("summary").textContent=s,t.urls.length||mr("demoPng",a,t)}a===t.jpg&&s&&t.urls.length===1&&mr("demoJpg",a,t)}R("demoStatus").textContent="Tests complete. Only verified downloads are available.",R("retest").disabled=!1}async function vn(t){Ke();let n=Bt,r=R("scenario").value;t&&(R("demoMessage").value=$o()),R("demoText").hidden=!["kem","sign"].includes(r);let e=An.encode(R("demoMessage").value);R("demoCount").textContent=e.length+" / 2,291 bytes",R("demoStatus").textContent="Generating an example\u2026",R("again").disabled=!0;let o;try{if(o=await Yo(r,e),n!==Bt){o.clear?.();return}let i=ye(),a=zt={payload:o,secret:i,urls:[]},c=R("demoCanvas");c.width=c.height=896;let s=c.getContext("2d",{willReadFrequently:!0});s.drawImage(Ge(pe([0,1,2])),0,0);let u=s.getImageData(0,0,896,896),f=await De(i,o.type,o.data,896*896*3/64);if(n!==Bt||(oe(u,26,f),s.putImageData(u,0,0),a.png=await Fe(c,"image/png"),a.jpg=await Fe(c,"image/jpeg",.94),n!==Bt))return;R("demoSize").textContent="896 \xD7 896 \xB7 "+o.data.length.toLocaleString("en-US")+" / 3,407 bytes embedded",R("demoKey").value=i,R("demoCanvas").hidden=!1,R("demoResults").hidden=!1,R("again").disabled=!1,await wr(a)}catch(i){(n===Bt||zt?.payload===o)&&(Ke(),R("demoStatus").textContent=i.message)}}R("examples").onclick=()=>{R("lab").showModal(),vn(!0)};R("dismiss").onclick=()=>R("lab").close();R("lab").onclose=()=>{Ke(),R("demoMessage").value=""};R("scenario").onchange=R("again").onclick=()=>vn(!0);R("demoMessage").oninput=()=>{Ke(),R("demoCount").textContent=An.encode(R("demoMessage").value).length+" / 2,291 bytes",R("demoStatus").textContent="Run your message to generate a new cover and key."};R("custom").onclick=()=>vn(!1);R("retest").onclick=()=>{let t=zt;wr(t).catch(n=>{t===zt&&(R("demoStatus").textContent=n.message,R("retest").disabled=!1)})};R("seeKey").onclick=()=>{let t=R("demoKey").type==="password";R("demoKey").type=t?"text":"password",R("seeKey").textContent=t?"Mask":"Show"};R("copyDemo").onclick=async()=>{try{await navigator.clipboard.writeText(R("demoKey").value),R("demoStatus").textContent="Example key copied."}catch{R("demoStatus").textContent="Show the example key and copy it manually."}};var T=t=>document.getElementById(t),Ar=new TextEncoder,Kt=!0,it=null,Ft=0,Ht=0,ie,me,Wo="No recoverable content found. Check the secret or try the original image.";function gt(t,n=!1){T("status").className=n?"error":"",T("status").textContent=t}function Dt(){Ft++,ie&&Kt&&it&&ge(),ie&&URL.revokeObjectURL(ie),me&&URL.revokeObjectURL(me),me=null,T("jpeg").hidden=!0,T("jpeg").removeAttribute("href"),ie=null,T("result").hidden=!0,T("download").removeAttribute("href"),T("label").textContent=T("content").textContent="",T("content").hidden=!0,gt(""),T("go").disabled=!1,T("count").textContent=Ar.encode(T("message").value).length.toLocaleString("en-US")+" / 3,407 bytes"}function ge(){if(T("preview").hidden=!it,T("empty").hidden=!!it,T("drop").setAttribute("aria-label",it?"Change image":"Choose image"),!it){T("coverInfo").textContent=Kt?"Generate an 896 \xD7 896 cover or choose your own image.":"Select the received image.",T("preview").width=1;return}let[t,n]=bn(it.width,it.height),r=T("preview");r.width=t,r.height=n,r.getContext("2d").drawImage(qt(it,t,n),0,0),T("coverInfo").textContent=it.width+" \xD7 "+it.height+" \u2192 "+t+" \xD7 "+n+(Kt?" \xB7 Center crop preview \xB7 Click to replace":" \xB7 Recovery grid \xB7 Click to replace")}function He(t){Dt(),Kt!==t&&Ht++,Kt=t,T("hide").setAttribute("aria-pressed",t),T("reveal").setAttribute("aria-pressed",!t),T("generator").hidden=!t,T("payload").hidden=T("generate").hidden=!t,T("title").textContent=t?"Hide a secret in an image":"Reveal a hidden secret",T("intro").textContent=t?"Share the image and send the key separately. Nothing leaves this browser.":"Choose a studio image and enter the shared secret to unlock its contents.",T("hint").textContent=t?"Save your key before closing. Use a long, unique passphrase if you choose your own.":"Use the exact key or passphrase the sender shared with you.",T("go").textContent=t?"Hide & verify":"Reveal content",ge()}async function vr(t){if(!t)return;let n=++Ht;Dt(),it?.close(),it=null,ge();try{if(t.size>2e7||!["image/png","image/jpeg","image/webp"].includes(t.type))throw Error();let r=await createImageBitmap(t);if(Ht!==n){r.close();return}if(r.width*r.height>4e7)throw r.close(),Error();Dt(),it=r,ge()}catch{n===Ht&&gt("Choose a readable PNG, JPEG or WebP under 20 MB and 40 megapixels.",!0)}}T("make").onclick=async()=>{let t=++Ht;Dt();try{let n=await createImageBitmap(Ge(T("theme").selectedIndex));if(t!==Ht){n.close();return}Dt(),it?.close(),it=n,ge(),T("coverInfo").textContent="896 \xD7 896 \xB7 Up to 3,407 bytes \xB7 Click image to replace"}catch{t===Ht&&gt("Cover generation failed. Choose another image.",!0)}};T("drop").onclick=()=>T("cover").click();T("cover").onchange=t=>{vr(t.target.files[0]),t.target.value=""};T("drop").ondragover=t=>{t.preventDefault(),T("drop").classList.add("drag")};T("drop").ondragleave=()=>T("drop").classList.remove("drag");T("drop").ondrop=t=>{t.preventDefault(),T("drop").classList.remove("drag"),vr(t.dataTransfer.files[0])};T("hide").onclick=()=>He(!0);T("reveal").onclick=()=>He(!1);T("message").oninput=T("key").oninput=T("file").onchange=Dt;T("kind").onchange=()=>{Dt(),T("file").value="",T("textBox").hidden=T("kind").selectedIndex!==0,T("fileBox").hidden=!T("textBox").hidden};T("generate").onclick=()=>{T("key").value&&!confirm("Replace the current secret? Save it first if you need it.")||(Dt(),T("key").value=ye(),gt("Key generated. Copy it and store it separately."))};T("show").onclick=()=>{let t=T("key").type==="password";T("key").type=t?"text":"password",T("show").textContent=t?"Mask":"Show"};T("copy").onclick=async()=>{if(!T("key").value)return gt("Enter or generate a secret first.",!0);try{await navigator.clipboard.writeText(T("key").value),gt("Secret copied to clipboard.")}catch{gt("Select Show and copy the secret manually.",!0)}};T("reset").onclick=()=>{Ht++,it?.close(),it=null;for(let t of["key","message","file","cover"])T(t).value="";T("key").type="password",T("show").textContent="Show",T("kind").selectedIndex=0,T("kind").onchange(),He(!0)};function xr(t,n){let{width:r,height:e}=t,o=t.getContext("2d").getImageData(0,0,r,e);return Re(n,oe(o,26))}function br(t,n,r){ie=URL.createObjectURL(t),T("label").textContent=r,T("download").href=ie,T("download").download=n,T("download").textContent="Download "+n+" \xB7 "+Math.ceil(t.size/1e3)+" KB",T("result").hidden=!1,gt("")}T("go").onclick=async()=>{Dt();let t=Ft,n=T("key").value;if(!it)return gt("Choose an image first.",!0);if(!n)return gt("Enter a shared key or passphrase.",!0);if(!crypto.subtle)return gt("Open over HTTPS, localhost or as a local file.",!0);T("go").disabled=!0,gt(Kt?"Embedding and checking the downloads\u2026":"Checking for a protected payload\u2026");try{let[r,e]=bn(it.width,it.height),o=qt(it,r,e);if(!Kt){let{type:v,data:_}=await xr(o,n);if(t!==Ft)return;v===0&&(T("content").textContent=new TextDecoder("utf-8",{fatal:!0}).decode(_),T("content").hidden=!1);let j=["message.txt","public-key.bin","signature.bin","ciphertext.bin","payload.bin"][v];br(new Blob([_],{type:"application/octet-stream"}),j,Be[v]+" \xB7 "+_.length+" bytes");return}let i=T("kind").selectedIndex,a=T("file").files[0];if(i&&!a)throw Error("Select a payload file.");if(i&&a.size>Pt)throw Error("The file exceeds 3,407 bytes.");let c=i?new Uint8Array(await a.arrayBuffer()):Ar.encode(T("message").value);if(!c.length||c.length>Pt)throw Error("Choose a payload between 1 and 3,407 bytes.");let s=await De(n,i,c,r*e*3/64);if(t!==Ft)return;let u=o.getContext("2d"),f=u.getImageData(0,0,r,e);oe(f,26,s),u.putImageData(f,0,0);let l=await new Promise(v=>o.toBlob(v,"image/png"));if(!l)throw Error("PNG export failed.");async function h(v){if(!v)return!1;let _=await createImageBitmap(v),j=qt(_,r,e);_.close();let M=await xr(j,n).catch(()=>null);return M&&M.type===i&&M.data.length===c.length&&c.every((I,S)=>I===M.data[S])}if(!await h(l))throw Error("Recovery check failed. Try another cover.");if(t!==Ft)return;let d=await new Promise(v=>o.toBlob(v,"image/jpeg",.94)),m=await h(d).catch(()=>!1);if(t!==Ft)return;T("preview").getContext("2d").drawImage(o,0,0),br(l,"meme.png","Verified \xB7 "+c.length+" bytes recovered exactly"),m?(me=URL.createObjectURL(d),T("jpeg").href=me,T("jpeg").textContent="Download meme.jpg \xB7 "+Math.ceil(d.size/1e3)+" KB",T("jpeg").hidden=!1):gt("Only the PNG passed verification. Send the original file.")}catch(r){t===Ft&&gt(Kt?r.message:Wo,!0)}finally{t===Ft&&(T("go").disabled=!1)}};He(!0);})();
+/*! Bundled license information:
+
+@noble/post-quantum/utils.js:
+@noble/post-quantum/ml-kem.js:
+@noble/post-quantum/ml-dsa.js:
+  (*! noble-post-quantum - MIT License (c) 2024 Paul Miller (paulmillr.com) *)
+*/
+
+  </script>
+</html>
+
+<!-- Third party notices for bundled dependencies
+@zxing/library
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+========================================================================
+jai-imageio
+========================================================================
+
+Copyright (c) 2005 Sun Microsystems, Inc.
+Copyright © 2010-2014 University of Manchester
+Copyright © 2010-2015 Stian Soiland-Reyes
+Copyright © 2015 Peter Hull
+All Rights Reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistribution of source code must retain the above copyright
+  notice, this list of conditions and the following disclaimer.
+
+- Redistribution in binary form must reproduce the above copyright
+  notice, this list of conditions and the following disclaimer in
+  the documentation and/or other materials provided with the
+  distribution.
+
+Neither the name of Sun Microsystems, Inc. or the names of
+contributors may be used to endorse or promote products derived
+from this software without specific prior written permission.
+
+This software is provided "AS IS," without a warranty of any
+kind. ALL EXPRESS OR IMPLIED CONDITIONS, REPRESENTATIONS AND
+WARRANTIES, INCLUDING ANY IMPLIED WARRANTY OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE OR NON-INFRINGEMENT, ARE HEREBY
+EXCLUDED. SUN MIDROSYSTEMS, INC. ("SUN") AND ITS LICENSORS SHALL
+NOT BE LIABLE FOR ANY DAMAGES SUFFERED BY LICENSEE AS A RESULT OF
+USING, MODIFYING OR DISTRIBUTING THIS SOFTWARE OR ITS
+DERIVATIVES. IN NO EVENT WILL SUN OR ITS LICENSORS BE LIABLE FOR
+ANY LOST REVENUE, PROFIT OR DATA, OR FOR DIRECT, INDIRECT, SPECIAL,
+CONSEQUENTIAL, INCIDENTAL OR PUNITIVE DAMAGES, HOWEVER CAUSED AND
+REGARDLESS OF THE THEORY OF LIABILITY, ARISING OUT OF THE USE OF OR
+INABILITY TO USE THIS SOFTWARE, EVEN IF SUN HAS BEEN ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGES.
+
+You acknowledge that this software is not designed or intended for
+use in the design, construction, operation or maintenance of any
+nuclear facility.
+
+@noble/post-quantum
+The MIT License (MIT)
+
+Copyright (c) 2024 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+@noble/hashes
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+@noble/curves
+The MIT License (MIT)
+
+Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+-->
