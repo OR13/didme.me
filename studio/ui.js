@@ -1,9 +1,13 @@
+import './welcome.js';
+import { city } from './city.js';
+import { trials, reportRow, verdict } from './trials.js';
 import './examples.js';
 import { landscape } from './landscape.js';
 import { seal, open, newKey, kinds, limit } from './codec.js';
 import { dimensions, raster, transform } from './pixels.js';
 const $ = (id) => document.getElementById(id);
 const utf = new TextEncoder();
+let initialCover = false;
 let hiding = true,
   source = null,
   version = 0,
@@ -18,6 +22,11 @@ function status(text, error = false) {
 }
 function invalidate() {
   version++;
+  $('after').hidden = true;
+  $('before').hidden = false;
+  $('liveRows').replaceChildren();
+  $('quickRisk').textContent = 'See which edits can destroy a message';
+
   if (url && hiding && source) preview();
   if (url) URL.revokeObjectURL(url);
   if (jpegURL) URL.revokeObjectURL(jpegURL);
@@ -69,25 +78,35 @@ function preview() {
 function mode(hide) {
   invalidate();
   if (hiding !== hide) loading++;
+  if (!hide && initialCover) {
+    source?.close();
+    source = null;
+    initialCover = false;
+  }
   hiding = hide;
   $('hide').setAttribute('aria-pressed', hide);
   $('reveal').setAttribute('aria-pressed', !hide);
   $('generator').hidden = !hide;
+  $('visualTitle').textContent = hide ? 'Cover image' : 'Received image';
+  $('editorTitle').textContent = hide ? 'Hidden content' : 'Unlock content';
+  $('explain').textContent = hide
+    ? 'Hide a message to test seven versions of your image here.'
+    : 'If recovery fails, ask for the original file and check the key.';
+
   $('payload').hidden = $('generate').hidden = !hide;
-  $('title').textContent = hide
-    ? 'Hide a secret in an image'
-    : 'Reveal a hidden secret';
+  $('title').textContent = hide ? 'Hide a secret' : 'Reveal a secret';
   $('intro').textContent = hide
-    ? 'Share the image and send the key separately. Nothing leaves this browser.'
+    ? 'Embed a message or file. Send the key separately.'
     : 'Choose a studio image and enter the shared secret to unlock its contents.';
   $('hint').textContent = hide
-    ? 'Save your key before closing. Use a long, unique passphrase if you choose your own.'
+    ? 'Save the key before closing. Passphrases must have at least 12 characters.'
     : 'Use the exact key or passphrase the sender shared with you.';
   $('go').textContent = hide ? 'Hide & verify' : 'Reveal content';
   preview();
 }
 async function load(file) {
   if (!file) return;
+  initialCover = false;
   const id = ++loading;
   invalidate();
   source?.close();
@@ -120,10 +139,14 @@ async function load(file) {
   }
 }
 $('make').onclick = async () => {
+  initialCover = false;
   const task = ++loading;
   invalidate();
   try {
-    const art = await createImageBitmap(landscape($('theme').selectedIndex));
+    const index = $('theme').selectedIndex;
+    const art = await createImageBitmap(
+      index === 0 ? city() : landscape(index - 1)
+    );
     if (task !== loading) {
       art.close();
       return;
@@ -139,7 +162,8 @@ $('make').onclick = async () => {
       status('Cover generation failed. Choose another image.', true);
   }
 };
-$('drop').onclick = () => $('cover').click();
+$('tryTests').onclick = () => $('examples').click();
+$('upload').onclick = $('drop').onclick = () => $('cover').click();
 $('cover').onchange = (e) => {
   load(e.target.files[0]);
   e.target.value = '';
@@ -275,7 +299,7 @@ $('go').onclick = async () => {
     async function verified(blob) {
       if (!blob) return false;
       const bitmap = await createImageBitmap(blob);
-      const check = raster(bitmap, w, h);
+      const check = raster(bitmap, ...dimensions(bitmap.width, bitmap.height));
       bitmap.close();
       const recovered = await unpack(check, secret).catch(() => null);
       return (
@@ -293,12 +317,17 @@ $('go').onclick = async () => {
     );
     const validJpeg = await verified(jpg).catch(() => false);
     if (id !== version) return;
+    initialCover = false;
     $('preview').getContext('2d').drawImage(canvas, 0, 0);
     present(
       png,
       'meme.png',
       'Verified · ' + data.length + ' bytes recovered exactly'
     );
+    $('after').hidden = false;
+    $('before').hidden = true;
+    $('verdict').classList.remove('warning');
+    $('verdict').textContent = 'Checking seven versions of this image…';
     if (validJpeg) {
       jpegURL = URL.createObjectURL(jpg);
       $('jpeg').href = jpegURL;
@@ -306,6 +335,18 @@ $('go').onclick = async () => {
         'Download meme.jpg · ' + Math.ceil(jpg.size / 1000) + ' KB';
       $('jpeg').hidden = false;
     } else status('Only the PNG passed verification. Send the original file.');
+    const lost = [];
+    for (const [name, getBlob] of trials(canvas, png, jpg)) {
+      if (id !== version) return;
+      const blob = await getBlob();
+      const ok =
+        blob === png ? true : blob === jpg ? validJpeg : await verified(blob);
+      if (id !== version) return;
+      reportRow($('liveRows'), name, ok);
+      if (!ok) lost.push(name);
+    }
+    verdict($('verdict'), lost);
+    $('quickRisk').textContent = 'See results for all seven copies';
   } catch (e) {
     if (id === version) status(hiding ? e.message : problem, true);
   } finally {
@@ -313,3 +354,6 @@ $('go').onclick = async () => {
   }
 };
 mode(true);
+
+$('make').click();
+initialCover = true;

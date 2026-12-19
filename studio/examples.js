@@ -1,3 +1,5 @@
+import { city } from './city.js';
+import { encode, trials, reportRow, verdict } from './trials.js';
 import { ml_kem768 as kem } from '@noble/post-quantum/ml-kem.js';
 import { ml_dsa65 as dsa } from '@noble/post-quantum/ml-dsa.js';
 import { newKey, random, seal, open, limit } from './codec.js';
@@ -127,14 +129,6 @@ async function makePayload(kind, msg) {
     check: () => 'Public key matched byte for byte.'
   };
 }
-const encode = (canvas, format, q) =>
-  new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(Error('Image export failed.'))),
-      format,
-      q
-    )
-  );
 let active,
   run = 0;
 function clear() {
@@ -149,6 +143,8 @@ function clear() {
   $('seeKey').textContent = 'Show';
   $('demoResults').hidden = true;
   $('report').replaceChildren();
+  $('demoVerdict').textContent = '';
+  $('retest').hidden = true;
   $('summary').textContent = $('demoStatus').textContent = '';
   $('demoSize').textContent = '';
   $('demoPng').hidden = true;
@@ -182,17 +178,6 @@ async function evaluate(sample, blob, wrong = false) {
     return null;
   return sample.payload.check(item.data);
 }
-function row(label, pass, success = 'Exact match') {
-  const line = document.createElement('div');
-  line.className = 'row testline';
-  const title = document.createElement('span');
-  title.textContent = label;
-  const result = document.createElement('b');
-  result.textContent = pass ? success : 'Failed';
-  if (!pass) result.className = 'error';
-  line.append(title, result);
-  $('report').append(line);
-}
 function download(id, blob, sample) {
   const url = URL.createObjectURL(blob);
   sample.urls.push(url);
@@ -208,26 +193,24 @@ async function checks(sample) {
   const n = ++run;
   $('retest').disabled = true;
   $('report').replaceChildren();
+  $('demoVerdict').textContent = '';
+  $('retest').hidden = true;
   $('demoStatus').textContent = 'Reading the exported files…';
-  const q80 = await encode($('demoCanvas'), 'image/jpeg', 0.8);
-  const small = await encode(
-    raster($('demoCanvas'), 672, 672),
-    'image/jpeg',
-    0.8
-  );
-  const tests = [
-    ['Original PNG', sample.png],
-    ['JPEG · 94%', sample.jpg],
-    ['JPEG · 80%', q80],
-    ['672 × 672 · JPEG 80%', small],
-    ['Wrong shared key', sample.png, true]
-  ];
-  for (const [name, blob, wrong] of tests) {
+  const lost = [];
+  $('demoVerdict').classList.remove('warning');
+  $('demoVerdict').textContent = 'Checking seven versions of this image…';
+  for (const [name, getBlob] of trials(
+    $('demoCanvas'),
+    sample.png,
+    sample.jpg
+  )) {
     if (n !== run) return;
-    const answer = await evaluate(sample, blob, wrong);
+    const blob = await getBlob();
+    const answer = await evaluate(sample, blob);
     if (n !== run) return;
-    row(name, !!answer, wrong ? 'Rejected' : 'Exact match');
-    if (blob === sample.png && !wrong) {
+    reportRow($('report'), name, !!answer);
+    if (!answer) lost.push(name);
+    if (blob === sample.png) {
       if (!answer) throw Error('PNG recovery failed. Generate a new example.');
       $('summary').textContent = answer;
       if (!sample.urls.length) download('demoPng', blob, sample);
@@ -235,6 +218,17 @@ async function checks(sample) {
     if (blob === sample.jpg && answer && sample.urls.length === 1)
       download('demoJpg', blob, sample);
   }
+  const rejected = await evaluate(sample, sample.png, true);
+  if (n !== run) return;
+  reportRow(
+    $('report'),
+    'Wrong shared key',
+    !!rejected,
+    'Rejected',
+    'Accepted'
+  );
+  verdict($('demoVerdict'), lost);
+  $('retest').hidden = false;
   $('demoStatus').textContent =
     'Tests complete. Only verified downloads are available.';
   $('retest').disabled = false;
@@ -261,7 +255,11 @@ async function generate(shuffle) {
     const canvas = $('demoCanvas');
     canvas.width = canvas.height = 896;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(landscape(choose([0, 1, 2])), 0, 0);
+    ctx.drawImage(
+      choose([true, true, false]) ? city() : landscape(choose([0, 1, 2])),
+      0,
+      0
+    );
     const image = ctx.getImageData(0, 0, 896, 896);
     const bits = await seal(
       secret,

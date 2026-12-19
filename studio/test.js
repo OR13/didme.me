@@ -165,6 +165,12 @@ test('offline PNG and JPEG round trips', async () => {
         await page.isVisible('#result'),
         await page.textContent('#status')
       );
+      assert.equal(await page.locator('#liveRows .testline').count(), 7);
+      assert.equal(
+        await page.locator('#liveRows .testline b').first().textContent(),
+        'Recovered'
+      );
+      assert.match(await page.textContent('#verdict'), /7 copies/);
       const png = await download();
       const jpeg = await download('#jpeg');
       const jpg = await page
@@ -240,14 +246,17 @@ test('browser examples create fresh keys, decrypt and verify, and leave the edit
       );
       const results = await page.locator('#report b').allTextContents();
       assert.deepEqual(results.slice(0, 3), [
-        'Exact match',
-        'Exact match',
-        'Exact match'
+        'Recovered',
+        'Recovered',
+        'Recovered'
       ]);
-      assert.equal(results[4], 'Rejected');
+      assert.equal(results[7], 'Rejected');
       assert.equal(await page.isVisible('#demoPng'), true);
       assert.equal(await page.isVisible('#demoJpg'), true);
-      console.log(await page.inputValue('#scenario'), results[3]);
+      console.log(
+        await page.inputValue('#scenario'),
+        results.slice(3, 7).join(', ')
+      );
     }
     await wait();
     const key = await page.inputValue('#demoKey');
@@ -303,6 +312,41 @@ test('browser examples create fresh keys, decrypt and verify, and leave the edit
     await page.click('#go');
     await page.waitForSelector('#result');
     assert.match(await page.textContent('#label'), /Binary · 3407/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('landing sculpture, motion control and studio link', async () => {
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    for (const [path, button, image] of [
+      ['lucky-cat.html', '#pause', '#cat'],
+      ['studio.html', '#motion', '#lucky']
+    ]) {
+      await page.goto(pathToFileURL(resolve('../public/' + path)).href);
+      assert.equal(await page.textContent(button), 'Play motion');
+      await page.click(button);
+      assert.equal(await page.textContent(button), 'Pause motion');
+      const changes = await page.locator(image).evaluate(async (c) => {
+        const hash = () =>
+          c
+            .getContext('2d')
+            .getImageData(580, 180, 220, 330)
+            .data.reduce((v, b) => v + b, 0);
+        const v = hash();
+        await new Promise((done) => setTimeout(done, 290));
+        return v !== hash();
+      });
+      assert(changes);
+      await page.click(button);
+    }
+    await page.click('.launch');
+    assert(page.url().endsWith('#studio'));
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
