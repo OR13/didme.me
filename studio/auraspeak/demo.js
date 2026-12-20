@@ -12,7 +12,7 @@ if (location.protocol === 'file:') {
 function forwardShare() {
   const token = location.hash.slice(1);
   if (!token.startsWith(sharePrefix)) return;
-  const vault = location.protocol === 'file:' ? 'vault.html' : '/vault/';
+  const vault = location.protocol === 'file:' ? 'vault.html' : '/vault';
   location.replace(vault + shareRoute + token);
 }
 forwardShare();

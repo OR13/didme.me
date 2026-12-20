@@ -220,13 +220,6 @@ export async function dashboard({
   refreshFiles,
   selectedId
 }) {
-  // Next 12 removes a trailing slash on entry. Keep this change local to the vault.
-  if (location.pathname === '/vault')
-    history.replaceState(
-      history.state,
-      '',
-      '/vault/' + location.search + location.hash
-    );
   for (const type of Object.keys(labels)) {
     const group = {
       secrets: 'Resources',

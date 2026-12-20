@@ -189,6 +189,7 @@ test('share link opens Reveal from the homepage without sending the fragment or 
     const url = route.request().url();
     requested.push(url);
     const path = new URL(url).pathname;
+    assert.ok(['/', '/vault'].includes(path), 'share routes must use deployed paths');
     await route.fulfill({
       body: readFileSync(
         new URL(
@@ -200,7 +201,7 @@ test('share link opens Reveal from the homepage without sending the fragment or 
     });
   });
   await recipient.goto(link);
-  await recipient.waitForURL('https://didme.me/vault/#/text-stego/reveal');
+  await recipient.waitForURL('https://didme.me/vault#/text-stego/reveal');
   await recipient.waitForFunction(
     (body) => document.querySelector('#poem').value === body,
     carrier
@@ -215,7 +216,7 @@ test('share link opens Reveal from the homepage without sending the fragment or 
   await recipient.click('#decodePoem');
   await recipient.locator('#opened').waitFor();
   assert.equal(await recipient.inputValue('#recovered'), payload);
-  assert.deepEqual(requested, ['https://didme.me/', 'https://didme.me/vault/']);
+  assert.deepEqual(requested, ['https://didme.me/', 'https://didme.me/vault']);
 
   const request = await encryptToPoem(
     Buffer.from('What time is it?'),
@@ -240,7 +241,7 @@ test('share link opens Reveal from the homepage without sending the fragment or 
   assert.equal(await recipient.inputValue('#recovered'), '11:58 PM');
 
   await recipient.goto('https://didme.me/#YXMxAA');
-  await recipient.waitForURL('https://didme.me/vault/#/text-stego/reveal');
+  await recipient.waitForURL('https://didme.me/vault#/text-stego/reveal');
   await recipient.locator('#auraStatus.error').waitFor();
   assert.match(
     await recipient.textContent('#auraStatus'),
