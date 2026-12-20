@@ -6,7 +6,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/", "destination": "/studio.html" },
+    { "source": "/", "destination": "/home.html" },
     { "source": "/vault", "destination": "/vault.html" },
     { "source": "/method", "destination": "/method.html" },
     { "source": "/stego", "destination": "/stego.html" }

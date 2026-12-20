@@ -187,17 +187,14 @@ test('share link opens Reveal from the homepage without sending the fragment or 
   const requested = [];
   await recipient.route('https://didme.me/**', async (route) => {
     const url = route.request().url();
-    requested.push(url);
     const path = new URL(url).pathname;
-    assert.ok(['/', '/vault'].includes(path), 'share routes must use deployed paths');
+    assert.equal(new URL(url).hash, '');
+    requested.push(path);
+    assert.ok(['/', '/vault', '/studio-home.js'].includes(path), 'share routes must use deployed paths');
+    const name = path === '/' ? 'home.html' : path === '/vault' ? 'vault.html' : 'studio-home.js';
     await route.fulfill({
-      body: readFileSync(
-        new URL(
-          path === '/' ? '../public/studio.html' : '../public/vault.html',
-          import.meta.url
-        )
-      ),
-      contentType: 'text/html'
+      body: readFileSync(new URL('../public/' + name, import.meta.url)),
+      contentType: name.endsWith('.js') ? 'text/javascript' : 'text/html'
     });
   });
   await recipient.goto(link);
@@ -216,7 +213,7 @@ test('share link opens Reveal from the homepage without sending the fragment or 
   await recipient.click('#decodePoem');
   await recipient.locator('#opened').waitFor();
   assert.equal(await recipient.inputValue('#recovered'), payload);
-  assert.deepEqual(requested, ['https://didme.me/', 'https://didme.me/vault']);
+  assert.deepEqual(requested, ['/', '/studio-home.js', '/vault']);
 
   const request = await encryptToPoem(
     Buffer.from('What time is it?'),

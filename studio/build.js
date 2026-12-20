@@ -53,9 +53,8 @@ const css = read('style.css', 'utf8')
   .replace('CHAKRAFONT', font('chakra-petch', 700))
   .replace('PLEXFONT', font('ibm-plex-mono', 400));
 const code = await bundle('auraspeak/demo.js');
-const html = read('index.html', 'utf8')
-  .replace('/*STYLE*/', () => css)
-  .replace('/*BUNDLE*/', () => code.replaceAll('</script', '<\\/script'));
+const homepage = read('index.html', 'utf8').replace('/*STYLE*/', () => css);
+const html = homepage.replace('/*BUNDLE*/', () => code.replaceAll('</script', '<\\/script'));
 const auraNotices = [
   'Auraspeak · OR13/or13.io c46d05a',
   read('auraspeak/apache-2.0.txt', 'utf8'),
@@ -72,6 +71,24 @@ const license = [
 writeFileSync(
   '../public/studio.html',
   html +
+    '\n<!-- Third party notices for bundled dependencies\n' +
+    license +
+    auraNotices +
+    '\n-->'
+);
+
+// Keep the hosted response small enough for clients that read all preview HTML.
+// The separate studio.html file remains self-contained for offline use.
+const revision = createHash('sha256').update(code).digest('hex').slice(0, 16);
+writeFileSync('../public/studio-home.js', code);
+writeFileSync(
+  '../public/home.html',
+  homepage
+    .replace("script-src 'unsafe-inline'", "script-src 'self'")
+    .replace(
+      /<script>\s*\/\*BUNDLE\*\/\s*<\/script>/,
+      '<script src="/studio-home.js?v=' + revision + '" referrerpolicy="no-referrer"></script>'
+    ) +
     '\n<!-- Third party notices for bundled dependencies\n' +
     license +
     auraNotices +

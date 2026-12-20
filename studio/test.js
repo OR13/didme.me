@@ -484,6 +484,18 @@ test('landing effects, motion control and workspace navigation', async () => {
   }
 });
 
+test('hosted share entry fits clients that read the whole HTML before parsing previews', () => {
+  const config = JSON.parse(readFileSync('../vercel.json'));
+  assert.equal(config.rewrites.find((r) => r.source === '/').destination, '/home.html');
+  for (const file of ['home.html', 'vault.html'])
+    assert(readFileSync('../public/' + file).length < 2 * 1024 * 1024, file);
+  const home = readFileSync('../public/home.html', 'utf8');
+  const code = readFileSync('../public/studio-home.js');
+  const rev = createHash('sha256').update(code).digest('hex').slice(0, 16);
+  assert(home.includes('/studio-home.js?v=' + rev));
+  assert(!readFileSync('../public/studio.html', 'utf8').includes('/studio-home.js?v='));
+});
+
 test('public studio and vault expose a static, generic social preview', () => {
   const card = readFileSync('../public/social-card.png');
   assert.equal(card.subarray(1, 4).toString(), 'PNG');
@@ -492,6 +504,7 @@ test('public studio and vault expose a static, generic social preview', () => {
   assert(card.length < 1_000_000);
   for (const [file, canonical] of [
     ['studio.html', 'https://didme.me/'],
+    ['home.html', 'https://didme.me/'],
     ['vault.html', 'https://didme.me/vault']
   ]) {
     const markup = readFileSync('../public/' + file, 'utf8');
