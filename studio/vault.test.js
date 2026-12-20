@@ -796,7 +796,7 @@ test('OpenSSL verifies both vault certificates after image recovery', async (t) 
         });
       await loadCms(external);
       assert.deepEqual(await download(p, runAction), raw);
-      await p.goto(url + '#/overview');
+      await p.goto(url + '#/files');
       await upload(p, '#browse', external);
       await p.waitForURL(/#\/files\/[a-f0-9-]{36}$/);
       await followArtifact('ciphertexts', p.url());
