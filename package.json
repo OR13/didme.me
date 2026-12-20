@@ -6,5 +6,8 @@
     "build": "npm --prefix studio run build",
     "test": "npm --prefix studio test",
     "dev": "npm run build && node serve.mjs"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
