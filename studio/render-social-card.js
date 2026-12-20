@@ -38,7 +38,7 @@ try {
       canvas { position: absolute; width: 620px; height: 620px; right: 25px; bottom: 0; }
     </style>
     <main>${brand}<h1>Meme<br><em>stego.</em></h1>
-      <p>Hide and reveal messages<br>in images or Auraspeak text.</p>
+      <p>Hide and reveal messages<br>in text and images.</p>
       <canvas id="cat"></canvas>
     </main></html>`);
   await page.addScriptTag({

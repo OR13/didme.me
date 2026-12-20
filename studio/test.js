@@ -511,7 +511,7 @@ test('public studio and vault expose a static, generic social preview', () => {
     const x = meta('twitter:');
     assert.equal(og.get('og:url'), canonical);
     assert.equal(og.get('og:type'), 'website');
-    assert.equal(og.get('og:image'), 'https://didme.me/social-card.png');
+    assert.equal(og.get('og:image'), 'https://didme.me/social-card.png?v=2');
     assert.equal(og.get('og:image:type'), 'image/png');
     assert.equal(og.get('og:image:width'), '1200');
     assert.equal(og.get('og:image:height'), '630');
@@ -520,7 +520,8 @@ test('public studio and vault expose a static, generic social preview', () => {
       assert(og.get('og:' + tag));
       assert.equal(x.get('twitter:' + tag), og.get('og:' + tag));
     }
-    assert.match(og.get('og:description'), /images or Auraspeak text/);
+    assert.equal(og.get('og:description'), 'Hide and reveal messages in text and images.');
+    assert.doesNotMatch([...og.values(), ...x.values()].join(' '), /auraspeak/i);
   }
 });
 
