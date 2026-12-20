@@ -13,7 +13,6 @@ let refresh, render;
 import { setupModel } from './auraspeak/model.js';
 import { codeName, isCodeName } from './codewords.js';
 import { setupAuraspeak } from './auraspeak/vault.js';
-import { parseSharedKey } from './auraspeak/shared-key.ts';
 import './snow.js';
 import {
   init,
@@ -37,13 +36,12 @@ import {
   publicBytes,
   digest,
   hex,
-  decode,
-  encode
+  decode
 } from './vault-crypto.js';
 const $ = (id) => document.getElementById(id);
 if (location.protocol === 'file:') $('studioLink').href = 'studio.html';
 const api = crypto.subtle,
-  ids = { dsa: DSA, kem: KEM, shared: 'Studio' };
+  ids = { dsa: DSA, kem: KEM };
 let selected,
   current,
   activeFile,
@@ -262,11 +260,6 @@ async function storeKey(alg, pair, secret) {
         : ' saved in this browser.')
   );
   return id;
-}
-function studioSecret(bytes) {
-  return (
-    'm1.' + encode(bytes).replaceAll('+', '-').replaceAll('/', '_').slice(0, -1)
-  );
 }
 async function rawKey() {
   if (selected?.alg !== 'Studio')
@@ -596,21 +589,8 @@ action('auraCopy', () => {
 });
 action('copyHex', async () => copy(hex(await rawKey())));
 for (const [id, alg] of Object.entries(ids))
-  action(id, async () => {
-    if (alg === 'Studio') {
-      const secret = studioSecret(crypto.getRandomValues(new Uint8Array(32)));
-      await storeKey(alg, null, secret);
-    } else await storeKey(alg, await generate(alg));
-  });
+  action(id, async () => storeKey(alg, await generate(alg)));
 async function importKey(bytes) {
-  const value = text(bytes).trim();
-  if (/^[0-9a-f]{64}$/i.test(value))
-    return storeKey('Studio', null, studioSecret(parseSharedKey(value)));
-  if (value.startsWith('m1.')) {
-    if (!/^m1\.[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(value))
-      throw Error('Invalid studio key.');
-    return storeKey('Studio', null, value);
-  }
   const file = bytes;
   const bundle = cmsInfo(file);
   if (bundle?.spki) await archiveCert(file, bundle.label + '.p7b');
@@ -637,7 +617,7 @@ async function importKey(bytes) {
     );
   }
   throw Error(
-    'Choose an ML-DSA-65 or ML-KEM-768 certificate (.p7b), a public key (DER or PEM), or a studio key.'
+    'Choose an ML-DSA-65 or ML-KEM-768 certificate (.p7b) or public key (DER or PEM).'
   );
 }
 action('importKey', () =>

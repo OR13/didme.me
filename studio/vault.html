@@ -126,17 +126,14 @@
                 <button id="kem" aria-label="Generate ML-KEM-768 exchange key">
                   ML-KEM-768<small>Exchange</small>
                 </button>
-                <button id="shared" aria-label="Generate 256-bit studio key">
-                  Shared key<small>256-bit</small>
-                </button>
               </div>
               <details id="imports">
                 <summary>Import a certificate or key</summary>
-                <label for="keyInput">PEM public key or shared key</label>
+                <label for="keyInput">PEM public key</label>
                 <textarea
                   id="keyInput"
                   rows="3"
-                  placeholder="Paste a public key, m1. secret or 64-digit hex key"
+                  placeholder="Paste a PEM public key"
                   autocomplete="off"
                   spellcheck="false"
                 ></textarea>

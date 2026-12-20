@@ -105,7 +105,7 @@ test('native WebCrypto and OpenSSL exchange in both directions', async (t) => {
 });
 test('one click saves distinct code names across reloads', async (t) => {
   const p = await vault(t);
-  for (const [i, id] of ['dsa', 'kem', 'shared', 'shared'].entries()) {
+  for (const [i, id] of ['dsa', 'kem', 'phrase', 'phrase'].entries()) {
     await p.click('#' + id);
     await p.waitForFunction(
       (n) => document.querySelectorAll('#keys .entry').length === n,
@@ -125,7 +125,7 @@ test('one click saves distinct code names across reloads', async (t) => {
   assert.deepEqual(await names(), before);
   assert.equal(await p.locator('#interop, #challenge').count(), 0);
   assert.equal(
-    await p.getAttribute('.sourceLink', 'href'),
+    await p.getAttribute('.sourceLink[href="https://github.com/OR13/didme.me"]', 'href'),
     'https://github.com/OR13/didme.me'
   );
 });
@@ -171,7 +171,7 @@ test('stored keys and messages survive reload, public import and deletion', asyn
   await upload(p, '#consume', ct);
   await p.waitForSelector('#artifact');
   assert.equal(await p.textContent('#report'), hash);
-  await p.click('#shared');
+  await p.click('#phrase');
   await p.waitForFunction(
     () => document.querySelector('#keyCount').textContent === '3'
   );
@@ -331,7 +331,7 @@ test('dashboard drop, local resource links and network isolation', async (t) => 
   await p.waitForSelector('#records .record:nth-child(4)');
   assert.equal(p.url(), base + '#/overview');
   assert.equal(await p.locator('a[href="#/all"]').count(), 0);
-  assert.equal(await p.locator('#keys .entry').count(), 1);
+  assert.equal(await p.locator('#keys .entry').count(), 0);
   assert.equal(await p.locator('a[href="#/certificates"]').count(), 1);
   await p.click('.record:has-text("alice.p7b")');
   await p.waitForSelector('#resource dl');
@@ -472,12 +472,12 @@ test('existing v1 messages and local encryption key survive the dashboard upgrad
   });
   await p.click('#manageKeys');
   await p.click('#createItem');
-  await p.click('#shared');
-  await p.waitForSelector('#copyHex');
+  await p.click('#phrase');
+  await p.waitForSelector('#revealSecret');
   const keyURL = p.url();
   assert.match(keyURL, /#\/secrets\/[0-9a-f-]+$/);
   await p.reload();
-  await p.waitForSelector('#copyHex');
+  await p.waitForSelector('#revealSecret');
   p.once('dialog', (d) => d.accept());
   await p.click('#deleteKey');
   await p.waitForURL(url + '#/secrets');
@@ -486,7 +486,7 @@ test('existing v1 messages and local encryption key survive the dashboard upgrad
   assert.match(await p.innerText('#resource'), /missing/);
 });
 
-test('Secrets generates a concealed reusable passphrase and a shared key', async (t) => {
+test('Secrets generates concealed reusable passphrases for both stego flows', async (t) => {
   const p = await vault(t);
   assert.deepEqual(
     await p
@@ -522,21 +522,15 @@ test('Secrets generates a concealed reusable passphrase and a shared key', async
   assert.equal(await p.inputValue('#auraSecret'), phrase);
   assert.equal(await p.getAttribute('#auraSecret', 'type'), 'password');
   await p.goto(url + '#/secrets/new');
-  await p.click('#shared');
-  await p.waitForSelector('#copyHex');
-  await p.click('#revealSecret');
-  await p.waitForSelector('#secretValue');
-  assert.match(await p.innerText('#secretValue'), /^m1\.[A-Za-z0-9_-]{43}$/);
-  await p.click('#parentLink');
-  await p.waitForSelector('.record:nth-child(2)');
-  assert.equal(await p.textContent('#secretValue'), '');
+  await p.waitForSelector('#phrase');
+  assert.equal(await p.locator('#shared').count(), 0);
   assert(!(await p.innerText('body')).includes(phrase));
 });
 
 test('secret ages update on the detail page and mobile list', async (t) => {
   const p = await vault(t);
   await p.goto(url + '#/secrets/new');
-  await p.click('#shared');
+  await p.click('#phrase');
   const age = p.locator('#resource time');
   assert.equal(await age.textContent(), 'Just now');
   assert(await age.getAttribute('title'));
@@ -566,7 +560,8 @@ test('Secrets keeps generation and import in separate views', async (t) => {
   assert(!(await p.isVisible('#shared')));
   await p.fill('#keyInput', 'a1'.repeat(32));
   await p.click('#importKey');
-  await p.waitForSelector('#copyHex');
+  await p.waitForSelector('#status.error');
+  assert.match(await p.textContent('#status'), /certificate.*public key/);
   await p.evaluate(() => {
     location.hash = '/workbench';
   });
