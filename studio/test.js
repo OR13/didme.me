@@ -327,7 +327,9 @@ test('city and upload share one workspace without generating content or keys', a
     await page.click('#upload');
     await (
       await picker
-    ).setFiles('fixtures/covers/' + readdirSync('fixtures/covers').find(isCoverFixture));
+    ).setFiles(
+      'fixtures/covers/' + readdirSync('fixtures/covers').find(isCoverFixture)
+    );
     await page.waitForSelector('#preview');
     assert.match(await page.textContent('#coverInfo'), /Center crop/);
     await page.click('#go');
@@ -519,6 +521,23 @@ test('public studio and vault expose a static, generic social preview', () => {
       assert.equal(x.get('twitter:' + tag), og.get('og:' + tag));
     }
     assert.match(og.get('og:description'), /images or Auraspeak text/);
+  }
+});
+
+test('studio and vault place both living standards beside View source', () => {
+  for (const file of ['studio.html', 'vault.html']) {
+    const page = readFileSync('../public/' + file, 'utf8');
+    const footer = page.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+    assert(footer);
+    assert(footer.includes('href="/method">DID method'));
+    assert(footer.includes('href="/stego">Image Stego spec'));
+    assert(footer.includes('View source'));
+    const header = page.match(/<header>[\s\S]*?<\/header>/)?.[0];
+    assert(
+      header &&
+        !header.includes('href="/method"') &&
+        !header.includes('href="/stego"')
+    );
   }
 });
 

@@ -1079,8 +1079,21 @@ a.brand {
   }
 }
 
-.sourceLink {
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 18px;
   margin-left: auto;
+}
+.footerLinks a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+}
+.sourceLink {
   color: var(--ink);
   font: 700 14px Chakra, sans-serif;
   white-space: nowrap;

@@ -9,4 +9,4 @@ Use the OR13 monoscope with animated static for empty image slots, CRT text tear
 
 ## Vault dashboard
 
-Keep the small brand bar and local browser indicator visible. Group collections above tools in the sidebar. Collapse navigation into a menu on narrow screens. Use the procedural city behind the import area, thin gray dividers between records and a red line on the active route. Use fragments for each resource, keep message text and file names out of links and label unverified certificates clearly.
+Keep the small brand bar and local browser indicator visible. Group collections above Image Stego and Text Stego in the sidebar. Collapse navigation into a menu on narrow screens. Use the procedural city behind the import area, thin gray dividers between records and a red line on the active route. Use fragments for each resource, keep message text and file names out of links and label unverified certificates clearly.

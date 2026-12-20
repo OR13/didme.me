@@ -1,6 +1,6 @@
 # did:meme
 ## Platform
-Web. The offline studio is a self-contained HTML file built with esbuild and served at the root of the Next.js site.
+Web. The offline studio is a self-contained HTML file built with esbuild and served as a static site.
 ## Users and purpose
 People sharing hidden messages and binary cryptographic material in images need to know which versions can be recovered before sharing. They can generate a city or upload a carrier image locally.
 ## Constraints
