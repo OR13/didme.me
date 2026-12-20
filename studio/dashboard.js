@@ -1164,7 +1164,7 @@ export async function dashboard({
     }
     const extension = item.image
       ? item.mime.split('/')[1].replace('jpeg', 'jpg')
-      : name.match(/\.([a-z0-9]{1,8})$/i)?.[1] || 'der';
+      : item.downloadExtension || name.match(/\.([a-z0-9]{1,8})$/i)?.[1] || 'der';
     if (extension !== 'png')
       actions.prepend(await fileDownload(bytes, extension));
   }

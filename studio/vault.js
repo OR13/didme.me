@@ -508,7 +508,9 @@ async function initializeVault() {
   }];
   const certificates = [];
   let issuer;
-  for (const [alg, name] of [[DSA, 'Starter signing'], [KEM, 'Starter encryption']]) {
+  const issuerName = nickname([...saved, ...starter]);
+  for (const alg of [DSA, KEM]) {
+    const name = nickname([...saved, ...starter, { name: issuerName }]);
     const keys = await generate(alg).catch((error) => {
       if (error.name === 'NotSupportedError')
         throw Error('Open the vault in a browser that supports ML-DSA and ML-KEM.');
@@ -523,13 +525,13 @@ async function initializeVault() {
     };
     const { bundle, ca, newIssuer } = await issueCertificate(pair, {
       subjectName: name,
-      issuerName: 'Local vault starter issuer',
+      issuerName,
       saved: issuer,
       reusable: !issuer
     });
     issuer ||= newIssuer;
     certificates.push({
-      meta: await certificateRecord(bundle, name + '.p7b', ca),
+      meta: { ...(await certificateRecord(bundle, name, ca)), downloadExtension: 'p7b' },
       bytes: bundle
     });
     starter.push(pair);
