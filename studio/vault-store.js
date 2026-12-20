@@ -105,6 +105,31 @@ export async function saveResource(meta, bytes, newIssuer) {
     }
   });
 }
+// First-run setup is atomic: a failed write never leaves only half a vault.
+export async function saveStarterVault(keys, certificates, issuer) {
+  const payloads = await Promise.all(certificates.map(async ({ meta, bytes }) => ({
+    id: meta.id,
+    binary: true,
+    ...(await protect(meta.id, bytes))
+  })));
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['keys', 'resources', 'payloads', 'local'], 'readwrite');
+    const secrets = tx.objectStore('keys');
+    let created = false;
+    tx.oncomplete = () => resolve(created);
+    tx.onabort = () => reject(tx.error ?? Error('Could not save starter items.'));
+    const existing = secrets.getAll();
+    existing.onsuccess = () => {
+      // Re-check inside the transaction so simultaneous tabs cannot seed twice.
+      if (existing.result.some((k) => k.alg === 'Passphrase' || k.publicKey)) return;
+      for (const key of keys) secrets.add(key);
+      for (const { meta } of certificates) tx.objectStore('resources').add(meta);
+      for (const payload of payloads) tx.objectStore('payloads').add(payload);
+      tx.objectStore('local').add(issuer);
+      created = true;
+    };
+  });
+}
 export async function resourceBytes(id) {
   return read(
     await request(db.transaction('payloads').objectStore('payloads').get(id))

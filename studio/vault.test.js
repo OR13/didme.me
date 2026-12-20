@@ -47,6 +47,64 @@ async function upload(p, selector, buffer) {
     buffer
   });
 }
+test('overview starts with one action and creates usable starter resources locally', async (t) => {
+  const p = await vault(t);
+  await p.setViewportSize({ width: 320, height: 720 });
+  await p.goto(url + '#/overview');
+  await p.waitForSelector('#getStarted');
+  assert.equal(await p.locator('#shortcuts').isVisible(), false);
+  assert.equal(await p.locator('#browse').isVisible(), false);
+  assert.equal(await p.locator('#recent').isVisible(), false);
+  assert.equal(await p.evaluate(() => document.body.scrollWidth), 320);
+  await p.click('#getStarted');
+  assert.deepEqual(await p.locator('#shortcuts a').allTextContents(), [
+    'Hide in images', 'Hide in text', 'Generate secrets'
+  ]);
+  await p.waitForSelector('#shortcuts:visible');
+  assert.equal(await p.locator('#getStarted').isVisible(), false);
+  assert.equal(await p.evaluate(() => document.body.scrollWidth), 320);
+  await p.reload();
+  await p.waitForSelector('#shortcuts:visible');
+  assert.equal(await p.locator('#routes [data-type="secrets"] span').textContent(), '3');
+  await p.getByRole('link', { name: 'Hide in images', exact: true }).click();
+  await p.waitForSelector('#workspace:visible');
+  assert.equal(await p.locator('#savedPhrase option').count(), 2);
+  await p.goto(url + '#/overview');
+  await p.getByRole('link', { name: 'Hide in text', exact: true }).click();
+  await p.waitForSelector('#auraPhrase');
+  assert.equal(await p.locator('#auraPhrase option').count(), 2);
+  await p.goto(url + '#/certificates');
+  await p.getByRole('link', { name: 'Starter signing', exact: true }).click();
+  await p.getByRole('button', { name: 'Sign', exact: true }).waitFor();
+  await p.goto(url + '#/certificates');
+  await p.getByRole('link', { name: 'Starter encryption', exact: true }).click();
+  await p.getByRole('button', { name: 'Encrypt', exact: true }).waitFor();
+  assert.match(await p.locator('#resource').innerText(), /Available in this browser/);
+  await p.goto(url + '#/overview');
+  await p.getByRole('link', { name: 'Generate secrets', exact: true }).click();
+  await p.waitForURL(url + '#/secrets/new');
+  await p.waitForSelector('#phrase:visible');
+});
+
+test('first-run failure keeps the vault empty and can be retried', async (t) => {
+  const p = await vault(t);
+  await p.goto(url + '#/overview');
+  await p.waitForSelector('#getStarted');
+  await p.evaluate(() => {
+    const original = crypto.subtle.generateKey.bind(crypto.subtle);
+    crypto.subtle.generateKey = (algorithm, ...args) =>
+      algorithm === 'ML-KEM-768'
+        ? Promise.reject(new DOMException('Unavailable', 'NotSupportedError'))
+        : original(algorithm, ...args);
+  });
+  await p.click('#getStarted');
+  await p.waitForSelector('#status.error');
+  assert.match(await p.locator('#status').innerText(), /supports ML-DSA and ML-KEM/);
+  assert.equal(await p.locator('#routes [data-type="secrets"] span').textContent(), '0');
+  assert.equal(await p.locator('#routes [data-type="certificates"] span').textContent(), '0');
+  assert.equal(await p.locator('#getStarted').isEnabled(), true);
+});
+
 test('native WebCrypto and OpenSSL exchange in both directions', async (t) => {
   const p = await vault(t);
   const cwd = mkdtempSync(join(tmpdir(), 'vault-'));
@@ -298,7 +356,7 @@ test('dashboard drop, local resource links and network isolation', async (t) => 
   });
   const base = 'https://vault.test/vault/';
   await p.goto(base);
-  await p.waitForSelector('#zone');
+  await p.waitForSelector('#getStarted');
   const { images } = JSON.parse(readFileSync('demos.json'));
   const cert = Buffer.from(images[0].body, 'base64');
   const der = execFileSync(
@@ -317,7 +375,7 @@ test('dashboard drop, local resource links and network isolation', async (t) => 
     ['signed.cms', images[2].body],
     ['shared.key', Buffer.from('ab'.repeat(32)).toString('base64')]
   ];
-  await p.locator('#zone').evaluate((zone, entries) => {
+  await p.locator('#library').evaluate((zone, entries) => {
     const dataTransfer = new DataTransfer();
     for (const [name, value] of entries)
       dataTransfer.items.add(

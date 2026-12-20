@@ -12,6 +12,7 @@ import {
 } from './vault-store.js';
 import {
   DSA,
+  KEM,
   importPublic,
   hex,
   digest,
@@ -138,7 +139,7 @@ function parse(bytes) {
   const certificate = cms?.certificate || der;
   return { der, certificate, cert: certificateInfo(certificate), cms };
 }
-async function certificateRecord(bytes, name, issuer) {
+export async function certificateRecord(bytes, name, issuer) {
   const { certificate, cert } = parse(bytes);
   if (!cert) throw Error('Unsupported certificate.');
   return {
@@ -209,6 +210,7 @@ export async function archiveCertificateImage(
 }
 export async function dashboard({
   generatePhrase,
+  initializeVault,
   status,
   importKey,
   download,
@@ -238,16 +240,42 @@ export async function dashboard({
     a.append(el('span'));
     $('routes').append(a);
   }
-  for (const [type, label] of [
-    ['secrets', 'Generate secret'],
-    ['files', 'New text file'],
-    ['stego/hide', 'Hide in image']
+  const imageAction = link('stego/hide', '', 'overviewPrimary');
+  imageAction.append(el('strong', 'Hide in images'));
+  $('shortcuts').append(imageAction);
+  for (const [path, glyph, label] of [
+    ['text-stego/hide', 'text-stego/hide', 'Hide in text'],
+    ['secrets/new', 'secrets', 'Generate secrets']
   ]) {
-    const a = link(type.startsWith('stego/') ? type : type + '/new', label);
-    a.prepend(icon(type));
-    a.append(el('span', '↗'));
+    const a = link(path, label);
+    a.prepend(icon(glyph));
     $('shortcuts').append(a);
   }
+  const starter = $('getStarted');
+  starter.onclick = async () => {
+    starter.disabled = true;
+    starter.textContent = 'Setting up…';
+    status('Creating your passphrase and certificates in this browser…');
+    const startedOn = version;
+    try {
+      const created = await initializeVault();
+      if (version === startedOn) {
+        await render();
+        if (route === 'overview') {
+          status(created ? 'Passphrase and certificates ready.' : 'Vault ready.');
+          imageAction.focus();
+        }
+      } else {
+        await refresh();
+      }
+    } catch (error) {
+      if (version === startedOn)
+        status('Could not set up the vault. ' + error.message, true);
+    } finally {
+      starter.disabled = false;
+      starter.textContent = 'Get started';
+    }
+  };
   const closeMenu = () => {
     $('menu').setAttribute('aria-expanded', 'false');
     $('rail').classList.remove('opened');
@@ -1112,7 +1140,7 @@ export async function dashboard({
         if (token !== version) return;
         const match = items.find((x) => x.type === 'secrets' && x.id === keyId);
         field('Private key', privateKeyStatus(match));
-        if (match?.privateKey && cert.alg === DSA) {
+        if (match?.privateKey && [DSA, KEM].includes(cert.alg)) {
           const controls = el('div', '', 'actions'),
             panel = el('div', '', 'fileOperation');
           panel.hidden = true;
@@ -1223,10 +1251,7 @@ export async function dashboard({
       importing || (id === 'new' && ['secrets', 'files'].includes(route));
     const library =
       !id && !tool && route !== 'stego' && Object.hasOwn(labels, route);
-    $('zone').hidden =
-      $('shortcuts').hidden =
-      $('recent').hidden =
-        route !== 'overview';
+    $('vaultStart').hidden = $('shortcuts').hidden = $('recent').hidden = true;
     $('filterLabel').hidden = route === 'overview';
     $('library').hidden = !library;
     $('records').replaceChildren();
@@ -1245,7 +1270,7 @@ export async function dashboard({
       ? labels[route]
       : 'Resource unavailable';
     $('secretActions').hidden = !library || route !== 'secrets';
-    $('browse').hidden = stego || prose || route === 'secrets';
+    $('browse').hidden = stego || prose || ['overview', 'secrets'].includes(route);
     $('createFile').hidden = !library || route !== 'files';
     const imports = $('imports');
     if (imports.classList.contains('standalone') !== importing)
@@ -1254,8 +1279,6 @@ export async function dashboard({
     imports.hidden = route === 'secrets' && !importing;
     $('desk').querySelector('.algorithms').hidden = importing;
     if (path !== 'survival') window.scrollTo(0, 0);
-    if (library && route === 'overview' && !$('zone').querySelector('canvas'))
-      $('zone').prepend(city());
     await refresh();
     if (token !== version) return;
     const entry =
@@ -1288,6 +1311,20 @@ export async function dashboard({
       else a.removeAttribute('aria-current');
     }
     if (library) {
+      if (route === 'overview') {
+        const ready = items.some(
+          (x) => x.type === 'secrets' && (x.alg === 'Passphrase' || x.publicKey)
+        );
+        $('vaultStart').hidden = ready;
+        $('shortcuts').hidden = !ready;
+        $('recent').hidden = !items.length;
+        if (ready && !imageAction.querySelector('canvas')) {
+          const artwork = city();
+          artwork.setAttribute('aria-hidden', 'true');
+          imageAction.prepend(artwork);
+        }
+        if (!items.length) return;
+      }
       if (route === 'certificates') {
         await Promise.all([...certificates.values()].map(describeCertificate));
         if (token !== version) return;
@@ -1538,7 +1575,7 @@ export async function dashboard({
       !!errors.length
     );
   }
-  $('browse').onclick = $('zone').onclick = () => $('intake').click();
+  $('browse').onclick = () => $('intake').click();
   $('intake').onchange = (e) => {
     const files = Array.from(e.target.files);
     e.target.value = '';

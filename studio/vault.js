@@ -7,7 +7,8 @@ import { issueCertificate, canIssue, issuerCreated } from './issue.js';
 import {
   dashboard,
   archiveCert,
-  archiveCertificateImage
+  archiveCertificateImage,
+  certificateRecord
 } from './dashboard.js';
 let refresh, render;
 import { setupModel } from './auraspeak/model.js';
@@ -24,7 +25,8 @@ import {
   files,
   openFile,
   deleteFile,
-  storeFile
+  storeFile,
+  saveStarterVault
 } from './vault-store.js';
 import {
   DSA,
@@ -492,6 +494,50 @@ $('savedPhrase').onchange = async () => {
     status(e.message, true);
   }
 };
+async function initializeVault() {
+  const saved = await list('keys');
+  if (saved.some((k) => k.alg === 'Passphrase' || k.publicKey)) return false;
+  const now = Date.now();
+  const id = crypto.randomUUID();
+  const starter = [{
+    id,
+    name: nickname(saved),
+    alg: 'Passphrase',
+    created: now,
+    ...(await protect(id, randomPhrase()))
+  }];
+  const certificates = [];
+  let issuer;
+  for (const [alg, name] of [[DSA, 'Starter signing'], [KEM, 'Starter encryption']]) {
+    const keys = await generate(alg).catch((error) => {
+      if (error.name === 'NotSupportedError')
+        throw Error('Open the vault in a browser that supports ML-DSA and ML-KEM.');
+      throw error;
+    });
+    const pair = {
+      id: hex(await digest(await spki(keys.publicKey))),
+      alg,
+      name,
+      created: now,
+      ...keys
+    };
+    const { bundle, ca, newIssuer } = await issueCertificate(pair, {
+      subjectName: name,
+      issuerName: 'Local vault starter issuer',
+      saved: issuer,
+      reusable: !issuer
+    });
+    issuer ||= newIssuer;
+    certificates.push({
+      meta: await certificateRecord(bundle, name + '.p7b', ca),
+      bytes: bundle
+    });
+    starter.push(pair);
+  }
+  const created = await saveStarterVault(starter, certificates, issuer);
+  await keys();
+  return created;
+}
 async function savePhrase(secret) {
   const id = crypto.randomUUID();
   const name = nickname(await list('keys'));
@@ -848,6 +894,7 @@ async function start() {
   update();
   ({ refresh, render } = await dashboard({
     generatePhrase: () => savePhrase(randomPhrase()),
+    initializeVault,
     download,
     status,
     importKey,

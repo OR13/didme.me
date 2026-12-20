@@ -74,12 +74,12 @@
         <div id="dropHint" hidden>Drop to import into this browser</div>
         <div id="status" role="status"></div>
         <div id="library" hidden>
-          <button id="zone">
-            <strong>Drop files here</strong>
-            <span>Images, text, keys, certificates and more</span>
-            <b>Browse files ↗</b>
-          </button>
-          <div id="shortcuts"></div>
+          <section id="vaultStart" aria-label="Vault setup" hidden>
+            <p>Create a passphrase and local certificates for signing and encryption.</p>
+            <button type="button" id="getStarted">Get started</button>
+            <p>These stay in this browser until you choose to share them.</p>
+          </section>
+          <nav id="shortcuts" aria-label="Vault actions" hidden></nav>
           <div class="row" id="recent">
             <h2>Recent resources</h2>
           </div>

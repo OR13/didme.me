@@ -372,8 +372,7 @@ header .brand svg {
   letter-spacing: 0.11em;
   color: #999;
 }
-#rail a span,
-#shortcuts a span {
+#rail a span {
   margin-left: auto;
   font: var(--mono);
   color: #999;
@@ -436,69 +435,73 @@ header .brand svg {
 #browse:hover {
   background: white;
 }
-#zone {
-  isolation: isolate;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  gap: 6px;
-  text-align: left;
-  white-space: normal;
-  width: 100%;
-  overflow: hidden;
-  padding: clamp(22px, 3vw, 40px);
-  height: clamp(200px, 18vw, 260px);
-  background: #131313;
-  border: 1px dashed #777;
+#vaultStart {
+  max-width: 42rem;
+  padding: clamp(20px, 4vw, 36px);
+  margin-bottom: 32px;
+  background: var(--panel);
+  border: 1px solid var(--line);
 }
-#zone canvas {
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 100%;
-  width: 68%;
-  object-fit: cover;
-  object-position: 50% 33%;
-  mask-image: linear-gradient(90deg, transparent, #000 59%);
-  z-index: -1;
+#vaultStart p {
+  margin: 0 0 16px;
+  line-height: 1.5;
 }
-#zone strong {
-  font: 700 clamp(26px, 2.6vw, 38px) / 1.15 Chakra;
-  letter-spacing: -0.03em;
+#vaultStart p:last-child {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--muted);
 }
-#zone span {
-  font: 400 14px/1.5 system-ui;
-  color: #ccc;
-}
-#zone b {
-  font: var(--mono);
-  margin-top: 14px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid var(--red);
-  padding-bottom: 4px;
-}
-#zone:hover {
+#getStarted {
+  min-height: 44px;
+  padding: 10px 20px;
+  background: var(--red);
   border-color: var(--red);
-  background: #171414;
+  color: #111;
+  font: 700 17px Chakra, sans-serif;
+}
+#getStarted:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 #shortcuts {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 18px 0 36px;
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 36px;
+  gap: 12px;
 }
 #shortcuts a {
-  font: 700 16px Chakra;
+  font: 700 16px Chakra, sans-serif;
   background: #131313;
-  color: #eee;
-  border: 1px solid #343434;
-  min-height: 66px;
-  padding-inline: 18px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  min-height: 52px;
+  padding-inline: 16px;
 }
-#shortcuts a span {
-  font-size: 18px;
+#shortcuts a:hover {
+  border-color: var(--red);
+  background: #201616;
+}
+#shortcuts .overviewPrimary {
+  grid-column: 1 / -1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(115px, 17vw, 190px);
+  padding: clamp(16px, 3.5vw, 36px);
+  border-color: #af4848;
+  background: #241515;
+  font-size: clamp(26px, 4vw, 42px);
+  letter-spacing: -0.03em;
+}
+#shortcuts .overviewPrimary canvas {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 75%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent 22%, #000 85%);
+  opacity: 0.65;
+  z-index: -1;
 }
 #recent {
   margin-bottom: 14px;
@@ -683,29 +686,17 @@ header .brand svg {
     margin-bottom: 18px;
   }
   #shortcuts {
-    gap: 6px;
-    margin: 12px 0 28px;
+    gap: 8px;
+    margin-bottom: 28px;
   }
-  #shortcuts a {
-    flex-direction: column;
-    align-items: start;
-    padding: 12px 9px;
+  #shortcuts a:not(.overviewPrimary) {
+    padding: 10px;
     font-size: 14px;
-    gap: 9px;
+    gap: 8px;
   }
-  #shortcuts a span,
   .record time:not([data-created]),
   .breadcrumb {
     display: none;
-  }
-  #zone canvas {
-    width: 100%;
-    opacity: 0.7;
-    mask-image: linear-gradient(90deg, transparent, #0003 45%, #000);
-  }
-  #zone span {
-    max-width: 62%;
-    font-size: 13px;
   }
   #records .record {
     grid-template-columns: auto 1fr auto;
