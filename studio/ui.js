@@ -79,7 +79,7 @@ function invalidate() {
   $('after').hidden = true;
   $('before').hidden = false;
   $('liveRows').replaceChildren();
-  $('quickRisk').textContent = 'See which edits can destroy a message';
+  $('quickRisk').hidden = true;
 
   if (url && hiding && source) preview();
   if (url) URL.revokeObjectURL(url);
@@ -140,7 +140,7 @@ function mode(hide) {
   }
   hiding = hide;
   $('workspace').classList.toggle('revealView', !hide);
-  $('quickRisk').hidden = $('survival').hidden = !hide;
+  $('survival').hidden = !hide;
   $('make').hidden = !hide;
   $('visualTitle').textContent = hide ? 'Carrier image' : 'Received image';
   $('editorTitle').textContent = hide ? 'Hidden content' : 'Unlock content';
@@ -459,7 +459,7 @@ async function runImage() {
         'Accepted'
       );
       verdict($('verdict'), lost);
-      $('quickRisk').textContent = 'View recovery results';
+      $('quickRisk').hidden = false;
       $('retest').hidden = $('retest').disabled = false;
     }
     repeat = checkCopies;

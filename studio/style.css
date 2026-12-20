@@ -585,7 +585,7 @@ footer b {
   display: none;
 }
 @media (max-width: 1100px) {
-  #quickRisk {
+  #quickRisk:not([hidden]) {
     display: block;
     color: #ff6060;
     font-size: 14px;
