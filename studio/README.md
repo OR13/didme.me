@@ -25,7 +25,7 @@ The [did:meme living standard](https://didme.me/method) covers the certificate-o
 
 ## Build and tests
 
-From this directory run `npm ci --include=dev --ignore-scripts` and `npm test`. Use Node 22+, Chrome, and an OpenSSL build with ML-DSA, ML-KEM and CMS support (tested with 4.1). The tests cover image recovery, raw and CMS interoperability, Auraspeak transport, DID resolution, the JSON-LD/RDF round trip, and browser workflows. `npm run test:model` separately exercises the optional model download.
+From this directory run `npm ci --include=dev --ignore-scripts` and `npm test`. Use Node 26, Chrome, and OpenSSL 4.1 for the full test suite; the static build itself runs on Node 22. The tests cover image recovery, raw and CMS interoperability, Auraspeak transport, DID resolution, the JSON-LD/RDF round trip, and browser workflows. `npm run test:model` separately exercises the optional model download.
 
 - `npm run build` regenerates the static HTML, method JavaScript, and public vector downloads in `../public`.
 - `npm run social-card` regenerates the static social card with the studio wordmark and lucky cat. Shared links show that generic card, never message content.

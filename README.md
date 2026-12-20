@@ -10,7 +10,7 @@ The vault keeps keys and content in the browser. The optional local reply model 
 
 ## Develop
 
-Use Node 22 or later. For the test suite, install Google Chrome and an OpenSSL build with ML-DSA, ML-KEM, and CMS support (tested with 4.1). Put that OpenSSL on PATH.
+The static site builds with Node 22. For the full test suite, use Node 26, Google Chrome, and OpenSSL 4.1 on PATH so the CMS and WebCrypto tests exercise native ML-KEM support.
 
 ```sh
 npm ci --prefix studio --include=dev --ignore-scripts
