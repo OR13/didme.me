@@ -24,48 +24,48 @@ export function city() {
     g.lineTo(a, b);
     g.stroke();
   };
-  const ice = '#64fffa',
-    pink = '#ff3c8c';
+  const white = '#ffffff',
+    red = '#ff3030';
   rect(
     0,
     0,
     896,
     896,
-    grad(0, 657, ['#121436', '#5d357b', '#ee467c', '#ffa184'])
+    grad(0, 657, ['#141414', '#571717', '#df2222', '#ff5555'])
   );
   for (let i = 0; i < 450; i++)
-    rect(rand() * 896, rand() * 350, 1.8, 1.8, '#ffdae990');
+    rect(rand() * 896, rand() * 350, 1.8, 1.8, '#ffffff90');
   const sunX = r(365, 531),
     sunY = r(245, 305);
   const halo = g.createRadialGradient(sunX, sunY, 130, sunX, sunY, 385);
-  halo.addColorStop(0, '#ff74496b');
-  halo.addColorStop(1, '#ed457000');
+  halo.addColorStop(0, '#ff28286b');
+  halo.addColorStop(1, '#df222200');
   rect(0, 0, 896, 700, halo);
   g.save();
   g.beginPath();
   g.arc(sunX, sunY, 156, 0, Math.PI * 2);
   g.clip();
-  const sun = grad(sunY - 155, sunY + 150, ['#fff9bf', '#ffb17f', '#ff377d']);
+  const sun = grad(sunY - 155, sunY + 150, ['#ffffff', '#eeeeee', '#ff3434']);
   for (let i = 0; i < 315; i += 10)
     rect(0, sunY - 156 + i, 896, Math.min(11, 14 - i * 0.032), sun);
   g.restore();
   for (let i = 0; i < 145; i++)
-    rect(rand() * 896, r(134, 440), r(12, 208), r(1, 3), '#ffc87924');
+    rect(rand() * 896, r(134, 440), r(12, 208), r(1, 3), '#ffffff24');
   const horizon = 640;
   function tower(x, y, w, b, depth) {
-    const face = ['#944071', '#57295e', '#28204c', '#111832', '#0a1021'][depth];
-    const lights = [pink, ice, '#ffad87', '#65b4ff'];
+    const face = ['#912727', '#4a1c1c', '#343434', '#1c1c1c', '#101010'][depth];
+    const lights = [red, white, '#d0d0d0', '#dd1616'];
     const neon = lights[Math.floor(rand() * 4)];
     const side = w * 0.25;
     rect(x, y, w, b - y, face);
-    rect(x, y, side, b - y, '#03062645');
+    rect(x, y, side, b - y, '#07070745');
     rect(x + w - 2, y, 2, b - y, neon + '88');
     rect(x + w * 0.12, y - 9, w * 0.57, 9, face);
     if (rand() < 0.65) {
       const pole = x + w * 0.3;
       const top = y - r(20, 78);
       rect(pole, top, 2, y - top, face);
-      rect(pole - 1, top, 4, 4, pink);
+      rect(pole - 1, top, 4, 4, red);
       rect(pole - 5, y - 20, 10, 20, face);
     }
     const unit = 4 + depth * 1.8;
@@ -113,7 +113,7 @@ export function city() {
       1
     );
   }
-  rect(0, 640, 896, 256, grad(640, 896, ['#42225c82', '#071023ad']));
+  rect(0, 640, 896, 256, grad(640, 896, ['#4f141482', '#121212ad']));
   for (let i = 0; i < 3800; i++) {
     const y = r(641, 896),
       x = r(0, 896);
@@ -123,16 +123,16 @@ export function city() {
       r(2, 33),
       r(0.5, 2.5),
       Math.abs(x - sunX) < r(10, 96)
-        ? '#ff739e87'
+        ? '#ff252587'
         : rand() < 0.5
-          ? '#58bfd04a'
-          : '#11102da8'
+          ? '#eeeeee4a'
+          : '#151515a8'
     );
   }
   for (let i = 0; i < 4; i++) {
     const x = rand() * 160,
       y = r(510, 595);
-    line(x, y, 896, y - 32, '#111127', 4);
+    line(x, y, 896, y - 32, '#101010', 4);
   }
   for (const flip of [false, true]) {
     g.save();
@@ -144,8 +144,8 @@ export function city() {
     tower(52, r(260, 495), r(58, 118), 896, 4);
     const x = flip ? 71 : 122,
       y = flip ? 150 : 355;
-    const ink = flip ? ice : pink;
-    rect(x - 4, y - 4, 52, 164, '#0b0d22');
+    const ink = flip ? white : red;
+    rect(x - 4, y - 4, 52, 164, '#101010');
     g.strokeStyle = ink;
     g.lineWidth = 3;
     g.strokeRect(x, y, 44, 156);
@@ -163,17 +163,17 @@ export function city() {
     g.moveTo(0, 24 + i * 29);
     g.quadraticCurveTo(385, 245 + i * 66, 896, -84 + i * 32);
     g.lineWidth = 2 + i;
-    g.strokeStyle = '#111027';
+    g.strokeStyle = '#101010';
     g.stroke();
   }
-  rect(0, 848, 896, 48, '#0a0e21');
-  line(0, 848, 896, 848, ice, 3);
-  for (let x = 124; x < 850; x += 92) rect(x, 776, 6, 76, '#0b1024');
-  for (const y of [776, 814]) rect(0, y, 896, 5, '#0b1024');
+  rect(0, 848, 896, 48, '#0b0b0b');
+  line(0, 848, 896, 848, white, 3);
+  for (let x = 124; x < 850; x += 92) rect(x, 776, 6, 76, '#101010');
+  for (const y of [776, 814]) rect(0, y, 896, 5, '#101010');
   for (let i = 0; i < 800; i++) {
     const x = rand() * 896,
       y = rand() * 896;
-    line(x, y, x - 3, y + r(4, 22), '#b3c7ff30', 1);
+    line(x, y, x - 3, y + r(4, 22), '#dddddd30', 1);
   }
   const img = g.getImageData(0, 0, 896, 896);
   for (let j = 0; j < img.data.length; j += 4) {

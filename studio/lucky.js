@@ -1,4 +1,4 @@
-// Solid maneki-neko. +y points down, +z faces the viewer.
+// Particle maneki-neko. +y points down, +z faces the viewer.
 export function lucky(canvas, toggle) {
   const ctx = canvas.getContext('2d');
   const S = (canvas.width = canvas.height = 880);
@@ -7,12 +7,12 @@ export function lucky(canvas, toggle) {
   const depth = new Float32Array(buf.length);
   const { sin, cos, abs, max, min, PI, hypot } = Math;
   const parts = [];
-  const shell = [255, 188, 55],
-    cream = [255, 246, 210],
-    soot = [41, 29, 29],
-    scarlet = [230, 31, 25],
-    gold = [255, 216, 95],
-    jade = [29, 137, 113];
+  const shell = [246, 246, 246],
+    white = [255, 255, 255],
+    soot = [26, 26, 26],
+    scarlet = [233, 30, 30],
+    silver = [219, 219, 219],
+    charcoal = [61, 61, 61];
   const segments = 96;
   function surface(paint) {
     const part = { vertices: [], paint };
@@ -101,8 +101,10 @@ export function lucky(canvas, toggle) {
   // surface normals with the same profile used to displace the mesh.
   function paw(rows, start, end, spacing, center) {
     const groove = (x, y) => abs(x - center(y)) - spacing;
-    const part = loft(rows, (x, y) =>
-      y > start && y < end && abs(groove(x, y)) < 1.8 ? soot : shell
+    const part = loft(rows, (x, y, front) =>
+      front > 0 && y > start && y < end && abs(groove(x, y)) < 1.8
+        ? soot
+        : shell
     );
     for (const p of part.vertices) {
       const { X, Y, front } = p;
@@ -120,7 +122,7 @@ export function lucky(canvas, toggle) {
     return part;
   }
   // Shallow red battery compartment under the feet.
-  const base = [121, 21, 15];
+  const base = [117, 14, 14];
   loft(
     [
       [354, cx, 12, 0, 0],
@@ -130,7 +132,7 @@ export function lucky(canvas, toggle) {
       [400, cx, 12, 214, 185],
       [401, cx, 12, 0, 0]
     ],
-    (x, y) => (y > 390 ? base : y < 378 ? gold : scarlet)
+    (x, y) => (y > 390 ? base : y < 378 ? silver : scarlet)
   );
   // Squat haunches, flattened base and paired front toes.
   loft(
@@ -169,7 +171,7 @@ export function lucky(canvas, toggle) {
     pinZ = 34;
   // Revolve the fixed shoulder around the pin axis, from the collar
   // toward the arm. Its outside face stays still through the whole wave.
-  const seam = [177, 106, 24];
+  const seam = [132, 132, 132];
   const socket = loft(
     [
       [46, 0, 0, 0, 0],
@@ -241,7 +243,7 @@ export function lucky(canvas, toggle) {
         ear(-175, 94, 16, 56, 36),
         ear(-148, 88, 12, 0, 0)
       ],
-      (x, y) => (inset(x, y) > 0.035 ? scarlet : shell)
+      (x, y, front) => (front > 0 && inset(x, y) > 0.035 ? scarlet : shell)
     );
     for (const p of part.vertices) {
       if (p.front <= 0) continue;
@@ -256,8 +258,8 @@ export function lucky(canvas, toggle) {
     }
   }
   // Two mirrored halves of a screen-printed face, in head coordinates.
-  const stripe = [179, 76, 18],
-    palette = [soot, scarlet, cream, stripe];
+  const stripe = [121, 121, 121],
+    palette = [soot, scarlet, white, stripe];
   const decal = document.createElement('canvas');
   decal.width = 440;
   decal.height = 360;
@@ -274,7 +276,7 @@ export function lucky(canvas, toggle) {
       if (width) pen.stroke(new Path2D(path));
       else pen.fill(new Path2D(path));
     }
-    mark('M0 -126 C95 -149 107 -36 0 -40 Z', cream);
+    mark('M0 -126 C95 -149 107 -36 0 -40 Z', white);
     mark('M0 -96 Q29 -63 57 -98', soot, 6);
     mark('M0 -108 V-96', soot, 6);
     mark(
@@ -321,7 +323,10 @@ export function lucky(canvas, toggle) {
       [-11, cx, 7, 120, 118],
       [6, cx, 5, 0, 0]
     ],
-    (x, y) => face[Math.floor(y + 320) * 440 + Math.floor(x - cx + 220)]
+    (x, y, front) =>
+      front <= 0
+        ? shell
+        : face[Math.floor(y + 320) * 440 + Math.floor(x - cx + 220)]
   );
   loft(
     [
@@ -332,23 +337,23 @@ export function lucky(canvas, toggle) {
     ],
     scarlet
   );
-  // Lacquered collar and a small slotted bell, above a jade bib.
+  // Lacquered collar and a small slotted bell, above a charcoal bib.
   oval(cx, 76, 131, 147, 89, 46, (x, y) => {
     const dx = abs(x - cx);
-    if (hypot(dx / 147, (y - 76) / 89) > 0.9) return gold;
+    if (hypot(dx / 147, (y - 76) / 89) > 0.9) return silver;
     const r = hypot(dx - 83, y - 80);
     if (r < 6) return scarlet;
-    if (r < 18 + 5 * cos(5 * Math.atan2(y - 80, dx - 83))) return cream;
-    if (abs(hypot(dx - 83, y - 80) - 32) < 2) return gold;
-    return jade;
+    if (r < 18 + 5 * cos(5 * Math.atan2(y - 80, dx - 83))) return white;
+    if (abs(hypot(dx - 83, y - 80) - 32) < 2) return silver;
+    return charcoal;
   });
-  const darkRed = [157, 24, 16];
+  const darkRed = [157, 20, 20];
   oval(cx, 0, 10, 171, 26, 173, (x, y) => (abs(y) > 18 ? darkRed : scarlet));
-  oval(cx, 24, 184, 16, 18, 13, gold);
+  oval(cx, 24, 184, 16, 18, 13, silver);
   oval(cx, 61, 197, 43, 43, 38, (X, Y) =>
     (Y > 70 && abs(X - cx) < 3) || (X - cx) ** 2 + (Y - 75) ** 2 < 52
       ? soot
-      : gold
+      : silver
   );
   oval(cx, 54, 197, 46, 6, 41, shell);
   // A flat-faced koban with a rolled lip. Draw the stamp once so its strokes
@@ -365,13 +370,14 @@ export function lucky(canvas, toggle) {
     )
   );
   const ink = g.getImageData(0, 0, 128, 128).data;
-  const bronze = [125, 64, 16],
-    edge = [255, 216, 114];
+  const graphite = [87, 87, 87],
+    edge = [255, 255, 255];
   const tilt = -0.22;
-  const coin = surface((x, y) => {
+  const coin = surface((x, y, front) => {
+    if (front < -0.8) return silver;
     const r = hypot(x / 97, y / 123);
     if (r > 0.92) return edge;
-    if (r > 0.87) return bronze;
+    if (r > 0.87) return graphite;
     const u = Math.floor(x + 64),
       v = Math.floor(y + 60);
     if (
@@ -383,8 +389,8 @@ export function lucky(canvas, toggle) {
     )
       return scarlet;
     if (abs(y) > 73 && abs(y) < 94 && abs(y) % 9 < 3.6 && abs(x) < 38)
-      return bronze;
-    return gold;
+      return graphite;
+    return silver;
   });
   // Cross section of the recessed face, rolled border and outside wall.
   for (const [r, Z, bend] of [
@@ -395,7 +401,8 @@ export function lucky(canvas, toggle) {
     [0.98, 227, 0.78],
     [1, 222, PI / 2],
     [1, 198, PI / 2],
-    [0.94, 192, PI]
+    [0.94, 192, PI],
+    [0, 192, PI]
   ]) {
     for (let i = 0; i <= segments; i++) {
       const a = (-i * 2 * PI) / segments,
@@ -432,122 +439,611 @@ export function lucky(canvas, toggle) {
     18,
     (y) => -137 + (y - 187) * 0.39
   );
+  // Sample both sides of the model once, in proportion to triangle area.
+  // Each particle keeps its material, normal and position on the rigid part.
+  let seed = 1327;
+  function random() {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  const fields = 11;
+  function sample(part) {
+    const { vertices: v, paint } = part;
+    const stride = segments + 1;
+    function triangles(visit) {
+      for (let i = stride + 1; i < v.length; i++) {
+        if (i % stride === 0) continue;
+        visit(v[i - stride - 1], v[i - stride], v[i - 1]);
+        visit(v[i - 1], v[i - stride], v[i]);
+      }
+    }
+    function area(a, b, c) {
+      const x = b.X - a.X,
+        y = b.Y - a.Y,
+        z = b.Z - a.Z,
+        u = c.X - a.X,
+        w = c.Y - a.Y,
+        k = c.Z - a.Z;
+      return hypot(y * k - z * w, z * u - x * k, x * w - y * u) / 2;
+    }
+    let total = 0;
+    triangles((a, b, c) => {
+      total += area(a, b, c);
+    });
+    const density = 0.235;
+    const points = new Float32Array(fields * Math.ceil(total * density));
+    let offset = 0,
+      carry = 0;
+    triangles((a, b, c) => {
+      carry += area(a, b, c) * density;
+      for (; carry >= 1; carry--) {
+        const r = Math.sqrt(random()),
+          f = r * random(),
+          g = r - f,
+          h = 1 - r;
+        const x = a.X * h + b.X * f + c.X * g,
+          y = a.Y * h + b.Y * f + c.Y * g,
+          z = a.Z * h + b.Z * f + c.Z * g;
+        const front = a.front * h + b.front * f + c.front * g;
+        const col =
+          typeof paint === 'function'
+            ? paint(
+                a.u * h + b.u * f + c.u * g,
+                a.v * h + b.v * f + c.v * g,
+                front
+              )
+            : paint;
+        points[offset++] = x;
+        points[offset++] = y;
+        points[offset++] = z;
+        points[offset++] = a.right * h + b.right * f + c.right * g;
+        points[offset++] = a.down * h + b.down * f + c.down * g;
+        points[offset++] = front;
+        points[offset++] = col[0];
+        points[offset++] = col[1];
+        points[offset++] = random();
+        points[offset++] = random();
+        points[offset++] = a.delay * h + b.delay * f + c.delay * g;
+      }
+    });
+    part.points = points.subarray(0, offset);
+    for (const p of v) p.x = p.y = p.z = p.light = p.gloss = 0;
+  }
+
+  // Sample the curl of a periodic vector potential on a small 3D lattice.
+  // Interpolate it in object space so noise moves with the waving arm.
+  const side = 32,
+    mask = side - 1;
+  const cell = (x, y, z) =>
+    ((x & mask) + side * ((y & mask) + side * (z & mask))) * 3;
+  function curlVolume() {
+    const potential = Float32Array.from(
+      { length: side ** 3 * 3 },
+      () => random() - 0.5
+    );
+    const field = new Float32Array(potential.length);
+    for (let z = 0; z < side; z++)
+      for (let y = 0; y < side; y++)
+        for (let x = 0; x < side; x++) {
+          const i = cell(x, y, z);
+          const xp = cell(x + 1, y, z),
+            xm = cell(x - 1, y, z),
+            yp = cell(x, y + 1, z),
+            ym = cell(x, y - 1, z),
+            zp = cell(x, y, z + 1),
+            zm = cell(x, y, z - 1);
+          const v = potential;
+          const dx = v[yp + 2] - v[ym + 2] - v[zp + 1] + v[zm + 1];
+          const dy = v[zp] - v[zm] - v[xp + 2] + v[xm + 2];
+          const dz = v[xp + 1] - v[xm + 1] - v[yp] + v[ym];
+          const norm = hypot(dx, dy, dz) || 1;
+          field[i] = dx / norm;
+          field[i + 1] = dy / norm;
+          field[i + 2] = dz / norm;
+        }
+    return field;
+  }
+  const curl = curlVolume(),
+    flow = new Float32Array(3);
+  function addCurl(x, y, z, scale) {
+    const ix = Math.floor(x),
+      iy = Math.floor(y),
+      iz = Math.floor(z);
+    const u = x - ix,
+      v = y - iy,
+      w = z - iz;
+    const a = cell(ix, iy, iz),
+      b = cell(ix + 1, iy, iz),
+      c = cell(ix, iy + 1, iz),
+      d = cell(ix + 1, iy + 1, iz);
+    const stepZ = cell(ix, iy, iz + 1) - a;
+    for (let k = 0; k < 3; k++) {
+      const l = k + stepZ;
+      const near =
+        (curl[a + k] * (1 - u) + curl[b + k] * u) * (1 - v) +
+        (curl[c + k] * (1 - u) + curl[d + k] * u) * v;
+      const far =
+        (curl[a + l] * (1 - u) + curl[b + l] * u) * (1 - v) +
+        (curl[c + l] * (1 - u) + curl[d + l] * u) * v;
+      flow[k] += scale * (near * (1 - w) + far * w);
+    }
+  }
+
+  // Share an irregular dissolve time between the shell and the points
+  // sampled on each triangle. This stays attached as the paw and cat turn.
+  for (const part of parts) {
+    for (const p of part.vertices) {
+      flow.fill(0);
+      addCurl(p.X / 82, p.Y / 82, p.Z / 82, 1);
+      addCurl(p.X / 31, p.Y / 31, p.Z / 31, 0.45);
+      p.delay = min(0.58, max(0, 0.29 + 0.44 * flow[0]));
+      p.opacity = 255;
+    }
+    sample(part);
+  }
+
+  // Like the OR13 globe, accumulate pointer velocity in a decaying 2D
+  // flow map. Interpolate the samples so the displacement stays continuous.
+  const block = 16,
+    grid = S / block + 1;
+  const forces = new Float32Array(2 * grid * grid);
+  const offsets = new Float32Array(forces.length);
+  const original = new Uint32Array(buf.length);
+  let intensity = 0;
+  function pull(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) * (grid - 1)) / rect.width;
+    const y = ((e.clientY - rect.top) * (grid - 1)) / rect.height;
+    const dx = ((e.clientX - drag.lastX) * S) / rect.width;
+    const dy = ((e.clientY - drag.lastY) * S) / rect.height;
+    drag.lastX = e.clientX;
+    if (paused || (!dx && !dy)) return;
+    for (let j = 0; j < grid; j++)
+      for (let i = 0; i < grid; i++) {
+        const falloff = max(0, 1 - ((i - x) ** 2 + (j - y) ** 2) / 210);
+        if (!falloff) continue;
+        const k = 2 * (j * grid + i),
+          gain = 0.016 * falloff * falloff;
+        forces[k] = min(1, max(-1, forces[k] + dx * gain));
+        forces[k + 1] = min(1, max(-1, forces[k + 1] + dy * gain));
+        intensity = max(intensity, abs(forces[k]), abs(forces[k + 1]));
+      }
+  }
+  function chromaticFlow(t, dt, strength) {
+    if (!intensity && !strength) return;
+    original.set(buf);
+    const decay = Math.exp(-dt * 5.6);
+    for (let j = 0; j < grid; j++)
+      for (let i = 0; i < grid; i++) {
+        const k = 2 * (j * grid + i);
+        flow[0] = flow[1] = flow[2] = 0;
+        if (strength) addCurl(i / 12, j / 12, t * 0.85, strength);
+        offsets[k] = forces[k] + flow[0];
+        offsets[k + 1] = forces[k + 1] + flow[1];
+        forces[k] *= decay;
+        forces[k + 1] *= decay;
+      }
+    intensity *= decay;
+    if (intensity < 0.008) {
+      intensity = 0;
+      forces.fill(0);
+    }
+    for (let y = 0; y < S; y++) {
+      const v = (y % block) / block,
+        row = Math.floor(y / block) * grid * 2;
+      for (let i = 0; i < grid - 1; i++) {
+        const k = row + 2 * i,
+          b = k + grid * 2;
+        let fx = offsets[k] * (1 - v) + offsets[b] * v,
+          fy = offsets[k + 1] * (1 - v) + offsets[b + 1] * v;
+        const endX = offsets[k + 2] * (1 - v) + offsets[b + 2] * v,
+          endY = offsets[k + 3] * (1 - v) + offsets[b + 3] * v;
+        if (!fx && !fy && !endX && !endY) continue;
+        const dx = (endX - fx) / block,
+          dy = (endY - fy) / block;
+        for (let x = i * block; x < (i + 1) * block; x++, fx += dx, fy += dy) {
+          const sx = x - Math.round(fx * 23),
+            sy = y - Math.round(fy * 23);
+          const split = Math.round(26 * fx + 9 * fy);
+          const dest = y * S + x;
+          if (sy < 0 || sy >= S) {
+            buf[dest] = 0;
+            continue;
+          }
+          const src = sy * S + sx;
+          const g = sx >= 0 && sx < S ? original[src] : 0;
+          if (!split) {
+            buf[dest] = g;
+            continue;
+          }
+          const r =
+            sx + split >= 0 && sx + split < S ? original[src + split] : 0;
+          const b =
+            sx - split >= 0 && sx - split < S ? original[src - split] : 0;
+          // Each channel samples its own alpha on the transparent canvas.
+          const ar = r >>> 24,
+            ag = g >>> 24,
+            ab = b >>> 24,
+            a = max(ar, ag, ab);
+          buf[dest] = a
+            ? (a << 24) |
+              (((((b >>> 16) & 255) * ab) / a) << 16) |
+              (((((g >>> 8) & 255) * ag) / a) << 8) |
+              (((r & 255) * ar) / a)
+            : 0;
+        }
+      }
+    }
+  }
+  function smooth(x) {
+    x = min(1, max(0, x));
+    return x * x * (3 - 2 * x);
+  }
   let yaw = 0,
-    aim = 0,
-    visible = true,
-    frame = 0,
-    elapsed = 0,
-    last = -100;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = reduced.matches;
-  // Orthographic software rasterizer. Interpolate depth, diffuse light and
-  // local paint coordinates so the markings stay attached during the wave.
-  function triangle(a, b, c, paint) {
+    pitch = 0,
+    roll = 0,
+    elapsed = 0;
+  const surfaceDepth = new Float32Array(buf.length);
+  // Compose the paw hinge with the same camera transform for both passes.
+  function camera(moving, t) {
+    const cy = cos(yaw - 0.02),
+      sy = sin(yaw - 0.02),
+      cp = cos(pitch - 0.035),
+      sp = sin(pitch - 0.035),
+      cr = cos(roll),
+      sr = sin(roll);
+    const angle = moving ? 0.25 - 0.38 * cos(PI * t) : 0,
+      cw = cos(angle),
+      sw = sin(angle);
+    const dy = pinY * (1 - cw) - pinZ * sw,
+      dz = pinZ * (1 - cw) + pinY * sw;
+    function row(a, b, c) {
+      return [a, b * cw - c * sw, b * sw + c * cw, b * dy + c * dz];
+    }
+    return [
+      ...row(cr * cy - sr * sp * sy, -sr * cp, cr * sy + sr * sp * cy),
+      ...row(sr * cy + cr * sp * sy, cr * cp, sr * sy - cr * sp * cy),
+      ...row(-cp * sy, sp, cp * cy)
+    ];
+  }
+
+  // Rasterize the closed mesh even during a full glitch. The depth buffer
+  // must include the spaces between particles, including unpainted areas.
+  function triangle(a, b, c, paint, opacity) {
     const bx = b.x - a.x,
       by = b.y - a.y,
       cx = c.x - a.x,
       cy = c.y - a.y;
-    const det = bx * cy - by * cx;
-    if (det <= 0.00001) return;
+    const area = bx * cy - by * cx;
+    if (area <= 0.00001) return;
     const left = max(0, Math.ceil(min(a.x, b.x, c.x))),
-      right = min(S - 1, max(a.x, b.x, c.x));
+      right = min(S - 1, Math.floor(max(a.x, b.x, c.x)));
     const top = max(0, Math.ceil(min(a.y, b.y, c.y))),
-      bottom = min(S - 1, max(a.y, b.y, c.y));
+      bottom = min(S - 1, Math.floor(max(a.y, b.y, c.y)));
+    const du = cy / area,
+      dv = -by / area;
     for (let y = top; y <= bottom; y++) {
-      for (let x = left; x <= right; x++) {
-        const f = ((x - a.x) * cy - (y - a.y) * cx) / det,
-          g = ((y - a.y) * bx - (x - a.x) * by) / det,
-          h = 1 - f - g;
-        if (min(f, g, h) < -1e-7) continue;
-        const j = x + S * y,
-          z = h * a.z + f * b.z + g * c.z;
-        if (z < depth[j]) continue;
-        depth[j] = z;
+      let u = (left - a.x) * du - ((y - a.y) * cx) / area,
+        v = (left - a.x) * dv + ((y - a.y) * bx) / area;
+      for (let x = left; x <= right; x++, u += du, v += dv) {
+        const w = 1 - u - v;
+        if (u < -0.00001 || v < -0.00001 || w < -0.00001) continue;
+        const j = y * S + x,
+          z = a.z * w + b.z * u + c.z * v;
+        if (z <= surfaceDepth[j]) continue;
+        surfaceDepth[j] = z;
+        if (!opacity) continue;
         const col =
           typeof paint === 'function'
-            ? paint(h * a.u + f * b.u + g * c.u, h * a.v + f * b.v + g * c.v)
+            ? paint(
+                a.u * w + b.u * u + c.u * v,
+                a.v * w + b.v * u + c.v * v,
+                a.front * w + b.front * u + c.front * v
+              )
             : paint;
-        const l = h * a.l + f * b.l + g * c.l;
-        buf[j] =
-          0xff000000 |
-          (col[0] * l) |
-          ((col[1] * l) << 8) |
-          ((col[2] * l) << 16);
+        const light = a.light * w + b.light * u + c.light * v;
+        const gloss = a.gloss * w + b.gloss * u + c.gloss * v;
+        const red = min(255, col[0] * light + gloss) | 0,
+          gray = min(255, col[1] * light + gloss) | 0;
+        const alpha =
+          opacity === 255
+            ? 255
+            : Math.round(a.opacity * w + b.opacity * u + c.opacity * v);
+        buf[j] = (alpha << 24) | (gray << 16) | (gray << 8) | red;
       }
     }
   }
-  function render(t) {
-    const turn = yaw - 0.02,
-      ca = cos(turn),
-      sa = sin(turn);
-    const wave = 0.25 - 0.38 * cos(PI * t),
-      cw = cos(wave),
-      sw = sin(wave);
+  function render(t, dt = 0) {
+    // Dissolve the plastic into fine grains before increasing the curl.
+    const phase = (t % 12.6) - 4.6;
+    const trace = smooth(phase / 0.95) * smooth((5.6 - phase) / 0.7),
+      buildup = trace * smooth(phase / 4.9),
+      opacity = 255 * (1 - trace);
+    const body = camera(false, t),
+      wave = camera(true, t);
     buf.fill(0);
-    depth.fill(-1000);
+    surfaceDepth.fill(-1000);
+    // Leave clearance for the ears and base when rolled diagonally.
+    let extent = 410;
     for (const part of parts) {
-      const { vertices, paint } = part;
-      for (const p of vertices) {
-        let { X, Y, Z, right, down, front } = p;
-        if (part === arm) {
-          const dy = Y - pinY,
-            dz = Z - pinZ;
-          Y = pinY + dy * cw + dz * sw;
-          Z = pinZ + dz * cw - dy * sw;
-          const normal = down;
-          down = normal * cw + front * sw;
-          front = front * cw - normal * sw;
-        }
-        p.x = 423 + X * ca + Z * sa;
-        p.z = Z * ca - X * sa;
-        p.y = 418 + Y + 0.035 * p.z;
-        p.l =
-          0.66 +
-          0.34 *
-            max(
-              0,
-              0.72 * (front * ca - right * sa) -
-                0.42 * (right * ca + front * sa) -
-                0.55 * down
-            );
-      }
-      const stride = segments + 1;
-      for (let i = stride + 1; i < vertices.length; i++) {
-        if (i % stride === 0) continue;
-        const a = vertices[i - stride - 1],
-          b = vertices[i - stride],
-          c = vertices[i - 1],
-          d = vertices[i];
-        triangle(a, b, c, paint);
-        triangle(c, b, d, paint);
+      const m = part === arm ? wave : body;
+      for (const p of part.vertices) {
+        const { X, Y, Z, right: nx, down: ny, front: nz } = p;
+        p.x = m[0] * X + m[1] * Y + m[2] * Z + m[3];
+        p.y = m[4] * X + m[5] * Y + m[6] * Z + m[7];
+        p.z = m[8] * X + m[9] * Y + m[10] * Z + m[11];
+        extent = max(extent, abs(p.x - 17), abs(p.y - 22));
+        if (!opacity) continue;
+        if (trace) p.opacity = 255 * (1 - smooth((trace - p.delay) / 0.42));
+        const x = m[0] * nx + m[1] * ny + m[2] * nz,
+          y = m[4] * nx + m[5] * ny + m[6] * nz,
+          z = m[8] * nx + m[9] * ny + m[10] * nz;
+        // Broad key, narrow softbox reflection, and grazing rim on molded plastic.
+        const diffuse = max(0, 0.68 * z - 0.44 * x - 0.58 * y);
+        const rim = 1 - max(0, z);
+        p.light = 0.48 + 0.44 * diffuse + 0.09 * max(0, x) + 0.085 * rim * rim;
+        const highlight = max(0, 0.731 * z - 0.429 * x - 0.531 * y);
+        const h4 = highlight ** 4,
+          h16 = h4 * h4 * h4 * h4;
+        const strip = max(0, 1 - 38 * (x - 0.75) ** 2 - 2.4 * (y + 0.18) ** 2);
+        p.gloss = 28 * h16 + 98 * h16 ** 7 + 65 * strip * strip + 56 * rim ** 4;
       }
     }
+    const scale = 410 / extent,
+      ox = S / 2 - 17 * scale,
+      oy = S / 2 - 22 * scale;
+    const stride = segments + 1;
+    for (const { vertices: v, paint } of parts) {
+      for (let i = 0; i < v.length; i++) {
+        const p = v[i];
+        p.x = ox + p.x * scale;
+        p.y = oy + p.y * scale;
+        if (i <= stride || i % stride === 0) continue;
+        triangle(v[i - stride - 1], v[i - stride], v[i - 1], paint, opacity);
+        triangle(v[i - 1], v[i - stride], p, paint, opacity);
+      }
+    }
+    if (trace > 0) {
+      // Blend each nearest grain over the fading shell, never over a
+      // previously drawn point. The flow pass reuses this buffer later.
+      if (opacity) original.set(buf);
+      depth.fill(-1000);
+      const clock = t * 0.39;
+      for (const part of parts) {
+        const p = part.points,
+          m = part === arm ? wave : body;
+        for (let i = 0; i < p.length; i += fields) {
+          const face = m[8] * p[i + 3] + m[9] * p[i + 4] + m[10] * p[i + 5];
+          if (face <= 0) continue;
+          const px = p[i],
+            py = p[i + 1],
+            pz = p[i + 2],
+            weight = p[i + 8],
+            ink = p[i + 6] !== p[i + 7];
+          const grain = p[i + 9],
+            delay = p[i + 10];
+          if (trace <= delay) continue;
+          const dissolve = smooth((trace - delay) / 0.42);
+          const rim = 1 - min(1, face * 3);
+          const detail = ink || p[i + 6] < 160;
+          const density = detail
+            ? 1
+            : min(1, 0.32 + 0.72 * rim + 0.38 * (delay - 0.29));
+          if (grain > density) continue;
+          const sx = ox + scale * (m[0] * px + m[1] * py + m[2] * pz + m[3]);
+          const sy = oy + scale * (m[4] * px + m[5] * py + m[6] * pz + m[7]);
+          const z = m[8] * px + m[9] * py + m[10] * pz + m[11];
+          // Reject buried samples before applying noise. Allow one pixel
+          // of projected depth error on near-tangent surfaces.
+          if (
+            (surfaceDepth[Math.round(sy) * S + Math.round(sx)] - z) * face >
+            1
+          )
+            continue;
+          flow[0] = flow[1] = flow[2] = 0;
+          const u = px / 76 + clock,
+            v = py / 76 - clock * 0.7,
+            w = pz / 76 + clock * 0.5;
+          addCurl(u, v, w, 1);
+          addCurl(u * 2, w * 2, v * 2, 0.5);
+          addCurl(u * 4, v * 4, w * 4, 0.25);
+          addCurl(u * 8, v * 8, w * 8, 0.125);
+          const drift =
+            scale *
+            dissolve *
+            (6 + 61 * buildup + weight ** 6 * (19 + 45 * buildup));
+          const x = Math.round(
+            sx + drift * (m[0] * flow[0] + m[1] * flow[1] + m[2] * flow[2])
+          );
+          const y = Math.round(
+            sy + drift * (m[4] * flow[0] + m[5] * flow[1] + m[6] * flow[2])
+          );
+          if (x < 2 || y < 2 || x >= S - 2 || y >= S - 2) continue;
+          const glow = min(
+            1,
+            0.52 + grain * 0.68 + rim * 0.34 + (detail ? 0.23 : 0)
+          );
+          const alpha = Math.round(255 * dissolve * glow);
+          if (!alpha) continue;
+          const gray = ink ? 30 : p[i + 6] < 160 ? 65 : 244;
+          const red = ink ? 255 : gray;
+          const color = (alpha << 24) | (gray << 16) | (gray << 8) | red;
+          const radius = grain > 0.15 ? 1 : 0;
+          for (let row = -radius; row <= radius; row++) {
+            const span = radius - abs(row),
+              j = (y + row) * S + x;
+            for (let k = j - span; k <= j + span; k++) {
+              if (z <= depth[k]) continue;
+              depth[k] = z;
+              const shell = opacity && original[k];
+              if (!shell || alpha === 255) {
+                buf[k] = color;
+                continue;
+              }
+              const behind = (shell >>> 24) * (1 - alpha / 255);
+              const total = alpha + behind;
+              const r = (red * alpha + (shell & 255) * behind) / total;
+              const g = (gray * alpha + ((shell >>> 8) & 255) * behind) / total;
+              buf[k] = (Math.round(total) << 24) | (g << 16) | (g << 8) | r;
+            }
+          }
+        }
+      }
+    }
+    chromaticFlow(t, dt, 1.1 * buildup);
     ctx.putImageData(image, 0, 0);
   }
+
+  // Ease between independent orientations. Alternate shorter glances
+  // with full turns that settle near the front of the figure.
+  let orbit = null,
+    nextTurn = 1.1,
+    turns = 0,
+    drag = null;
+  function rotate() {
+    if (drag || elapsed < nextTurn) return;
+    if (!orbit) {
+      const direction = Math.random() < 0.5 ? -1 : 1;
+      const full = ++turns % 3 === 0;
+      const target =
+        direction *
+        (full
+          ? 2 * PI + Math.random() * 0.35 - 0.175
+          : 0.4 + Math.random() * 0.78);
+      orbit = {
+        from: yaw,
+        pitch,
+        roll,
+        to: target,
+        start: elapsed,
+        duration: 2.4 + abs(target - yaw) * 1.18 + Math.random()
+      };
+    }
+    const t = min(1, (elapsed - orbit.start) / orbit.duration);
+    const ease = 0.5 - 0.5 * cos(PI * t);
+    yaw = orbit.from + (orbit.to - orbit.from) * ease;
+    pitch = orbit.pitch * (1 - ease);
+    roll = orbit.roll * (1 - ease);
+    if (t === 1) {
+      yaw = Math.atan2(sin(yaw), cos(yaw));
+      orbit = null;
+      nextTurn = elapsed + 0.6 + Math.random() * 1.7;
+    }
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let paused = reduced.matches,
+    visible = true,
+    frame = 0,
+    last = null;
   function loop(ts) {
     if (!visible || paused) return;
-    if (ts - last > 40) {
-      yaw += (aim - yaw) * 0.13;
-      if (last >= 0) elapsed += (ts - last) * 0.001;
-      render(elapsed);
+    if (last === null || ts - last >= 30) {
+      const dt = last === null ? 0 : min(0.1, (ts - last) / 1000);
+      elapsed += dt;
       last = ts;
+      rotate();
+      render(elapsed, dt);
     }
     frame = requestAnimationFrame(loop);
   }
   function resume() {
     cancelAnimationFrame(frame);
-    last = -100;
+    last = null;
     if (!paused && visible) frame = requestAnimationFrame(loop);
-    toggle.textContent = paused ? 'Play motion' : 'Pause motion';
+    if (!toggle) return;
+    toggle.setAttribute('aria-pressed', String(!paused));
+    toggle.setAttribute('aria-label', paused ? 'Play motion' : 'Pause motion');
+    toggle.innerHTML =
+      '<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style="fill:currentColor;stroke:none"><path d="' +
+      (paused ? 'M6 3L21 12L6 21Z' : 'M5 4H10V20H5ZM14 4H19V20H14Z') +
+      '"/></svg>';
   }
-  canvas.addEventListener('pointermove', (e) => {
-    aim = (e.offsetX / canvas.clientWidth - 0.5) * 0.32;
+  function hold() {
+    pitch = Math.atan2(sin(pitch), cos(pitch));
+    roll = Math.atan2(sin(roll), cos(roll));
+    yaw = Math.atan2(sin(yaw), cos(yaw));
+    orbit = null;
+    nextTurn = elapsed + 3;
+  }
+  const pointers = new Map();
+  function beginGesture() {
+    hold();
+    const [a, b] = pointers.values();
+    drag = a
+      ? {
+          lastX: a.clientX,
+          lastY: a.clientY,
+          twist: b
+            ? Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX)
+            : null
+        }
+      : null;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || pointers.size >= 2) return;
+    pointers.set(e.pointerId, e);
+    canvas.setPointerCapture(e.pointerId);
+    beginGesture();
   });
-  canvas.addEventListener('pointerleave', () => (aim = 0));
-  toggle.onclick = () => {
-    paused = !paused;
-    resume();
-  };
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, e);
+    const [a, b] = pointers.values();
+    const unit = (2 * PI) / canvas.clientWidth;
+    if (b) {
+      const twist = Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX);
+      roll += twist - drag.twist;
+      drag.twist = twist;
+    } else {
+      const dx = e.clientX - drag.lastX,
+        dy = e.clientY - drag.lastY;
+      if (e.shiftKey) roll += dx * unit;
+      else {
+        yaw += dx * unit;
+        pitch -= dy * unit;
+      }
+      pull(e);
+      drag.lastY = e.clientY;
+    }
+    if (paused) render(elapsed);
+  });
+  canvas.addEventListener('lostpointercapture', (e) => {
+    if (pointers.delete(e.pointerId)) beginGesture();
+  });
+  canvas.addEventListener('keydown', (e) => {
+    const step = PI / 12;
+    switch (e.key) {
+      case 'Home':
+        yaw = pitch = roll = 0;
+        forces.fill(0);
+        intensity = 0;
+        break;
+      case 'ArrowLeft':
+      case 'ArrowRight': {
+        const delta = e.key === 'ArrowLeft' ? -step : step;
+        if (e.shiftKey) roll += delta;
+        else yaw += delta;
+        break;
+      }
+      case 'ArrowUp':
+        pitch += step;
+        break;
+      case 'ArrowDown':
+        pitch -= step;
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    hold();
+    if (paused) render(elapsed);
+  });
+  if (toggle) {
+    toggle.onclick = () => {
+      paused = !paused;
+      resume();
+    };
+  }
   reduced.onchange = () => {
     paused = reduced.matches;
     resume();

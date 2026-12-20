@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix studio --include=dev --ignore-scripts",
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/studio.html" },
+    { "source": "/vault", "destination": "/vault.html" },
+    { "source": "/method", "destination": "/method.html" },
+    { "source": "/stego", "destination": "/stego.html" }
+  ],
+  "redirects": [
+    { "source": "/did-method-spec", "destination": "/method", "permanent": true }
+  ]
+}

@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -6,7 +6,40 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; img-src blob: data:; font-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"
   />
-  <title>did:me.me · Image studio</title>
+  <title>did:me.me · Meme Stego</title>
+  <link rel="canonical" href="https://didme.me/" />
+  <meta
+    name="description"
+    content="Hide and reveal messages in images or Auraspeak text. Everything opens in your browser with a passphrase."
+  />
+  <meta name="theme-color" content="#0b0b0b" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="did:me.me" />
+  <meta property="og:title" content="did:me.me · Meme Stego" />
+  <meta
+    property="og:description"
+    content="Hide and reveal messages in images or Auraspeak text. Everything opens in your browser with a passphrase."
+  />
+  <meta property="og:url" content="https://didme.me/" />
+  <meta property="og:image" content="https://didme.me/social-card.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta
+    property="og:image:alt"
+    content="Meme stego. The white did:me.me lucky cat on a charcoal background beside an invitation to hide and reveal messages in images or Auraspeak text."
+  />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="did:me.me · Meme Stego" />
+  <meta
+    name="twitter:description"
+    content="Hide and reveal messages in images or Auraspeak text. Everything opens in your browser with a passphrase."
+  />
+  <meta name="twitter:image" content="https://didme.me/social-card.png" />
+  <meta
+    name="twitter:image:alt"
+    content="Meme stego. The white did:me.me lucky cat on a charcoal background beside an invitation to hide and reveal messages in images or Auraspeak text."
+  />
   <style>
     /*STYLE*/
   </style>
@@ -37,285 +70,149 @@
   <main>
     <header>
       <div class="brand">
-        <svg viewBox="0 0 64 54" aria-hidden="true">
-          <path fill="#112b3c" d="M32 4 60 50H4Z" />
+        <svg viewBox="0 0 88 68" aria-hidden="true">
           <g
             fill="none"
             stroke="currentColor"
             stroke-width="3.4"
             stroke-linejoin="miter"
           >
-            <path d="M19 25 32 4l13 21M14 33 4 50h56L50 33" />
-            <path d="M13 32Q32 12 51 32 32 52 13 32Z" />
+            <path fill="#202020" d="M44 5 83 64H5Z" />
+            <path d="M25 46Q44 26 63 46 44 66 25 46Z" />
           </g>
-          <circle fill="var(--hot)" cx="32" cy="27.8" r="3" />
-          <circle fill="var(--hot)" cx="32" cy="36.2" r="3" /></svg
+          <circle fill="var(--red)" cx="44" cy="41.8" r="3" />
+          <circle fill="var(--red)" cx="44" cy="50.2" r="3" /></svg
         >did<span>:</span>me<span>.</span>me
       </div>
-      <div class="row">
-        <span class="local"><i></i> Local only</span
-        ><button id="examples">
-          <svg><use href="#dice" /></svg>Try random examples
-        </button>
-      </div>
+      <nav class="siteLinks">
+        <a href="/method">DID method</a>
+        <a href="/stego">Image format</a>
+        <a id="vaultLink" href="/vault" title="Open vault">YOLO</a>
+      </nav>
     </header>
     <div class="landing">
       <div class="pitch">
-        <h1>Hide in<br /><em>plain sight.</em></h1>
+        <h1>
+          <span data-text="Meme">Meme</span><br /><em data-text="stego."
+            >stego.</em
+          >
+        </h1>
         <p>
-          Encrypt a message inside an image. Test which edits it survives before
-          you share it.
+          Smuggle post-quantum certificates, signatures, and ciphertexts through
+          memeslop.
         </p>
-        <div class="actions">
-          <a class="launch" href="#studio"
-            >Open studio
-            <svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7" /></svg
-          ></a>
-          <button id="openLab">Test an example</button>
-        </div>
+        <a class="launch" id="openWorkspace" href="/vault#/stego/hide"
+          >Make no mistakes</a
+        >
       </div>
       <div class="sculpture">
         <canvas
           id="lucky"
+          tabindex="0"
           role="img"
-          aria-label="A lucky cat waves one paw and holds a gold coin marked 福."
+          aria-label="A lucky cat waves one paw and holds a silver coin marked 福. Drag or use arrows to turn and tilt. Shift with horizontal drag or left and right arrows rolls the cat. Twist with two fingers to roll. Home faces forward."
         ></canvas>
-        <button id="motion">Pause motion</button>
       </div>
     </div>
-    <div class="heading" id="studio" tabindex="-1">
-      <div>
-        <h2 id="title">Hide a secret</h2>
-        <p id="intro"></p>
-        <a href="#survival" id="quickRisk"
-          >See which edits can destroy a message</a
-        >
-      </div>
-      <div class="tabs">
-        <button id="hide" aria-pressed="true">Hide</button
-        ><button id="reveal" aria-pressed="false">Reveal</button>
-      </div>
-    </div>
-    <div class="layout">
-      <section class="visual">
-        <h2 id="visualTitle">Cover image</h2>
-        <button id="drop">
-          <span id="empty"
-            ><svg><use href="#up" /></svg>Choose an image or drop it here<small
-              >PNG, JPEG or WebP · Up to 20 MB</small
-            ></span
-          ><canvas id="preview" hidden></canvas>
-        </button>
-        <input
-          id="cover"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          hidden
-        />
-        <p class="meta" id="coverInfo"></p>
-        <div class="row" id="generator">
-          <select id="theme" aria-label="Cover style">
-            <option>Night city</option>
-            <option>Sunset lake</option>
-            <option>Alpine mist</option>
-            <option>Moonrise</option></select
-          ><button id="make">
-            <svg><use href="#refresh" /></svg>Generate cover
-          </button>
+    <div id="workspace" class="walk">
+      <div id="survival">
+        <div class="heading">
+          <div>
+            <h2 data-text="Inside the pixels">Inside the pixels</h2>
+            <p>A passphrase protects your secret, and the pixels hide it.</p>
+          </div>
+          <button
+            type="button"
+            id="imageIndex"
+            class="position"
+            title="Next CMS step"
+          ></button>
         </div>
-        <button id="upload">
-          <svg><use href="#up" /></svg>Choose image
-        </button>
-      </section>
-      <section class="editor">
-        <h2 id="editorTitle">Hidden content</h2>
-        <div id="payload">
-          <label for="kind">Content type</label
-          ><select id="kind">
-            <option>Message</option>
-            <option>Public key</option>
-            <option>Signature</option>
-            <option>Ciphertext</option>
-            <option>Binary</option>
-          </select>
-          <div id="textBox">
-            <div class="row">
-              <label for="message">Secret message</label
-              ><span class="meta" id="count"></span>
+        <div class="illustration">
+          <div>
+            <img
+              id="demoCity"
+              width="896"
+              height="896"
+              alt="City skyline carrying a hidden payload"
+            />
+            <div class="demoBar">
+              <div>
+                <small>Passphrase</small><strong id="imageKey"></strong>
+              </div>
             </div>
-            <textarea
-              id="message"
-              rows="4"
-              placeholder="Write your message…"
-              spellcheck="false"
-              autocomplete="off"
-            ></textarea>
           </div>
-          <div id="fileBox" hidden>
-            <label for="file">Payload file</label
-            ><input type="file" id="file" /><small
-              >Up to 3,407 bytes. Keep private keys off shared images.</small
-            >
+          <div>
+            <h3 id="artifactLabel"></h3>
+            <h2 id="artifactName"></h2>
+            <p id="artifactInfo"></p>
+            <div class="terminal">
+              <small>CMS file <strong id="fileName"></strong></small>
+              <div id="commands"></div>
+              <pre id="output"></pre>
+            </div>
+            <h3>What survives?</h3>
+            <p>See which edits preserve the hidden data, byte for byte.</p>
+            <div id="examples"></div>
           </div>
         </div>
-        <label for="key">Shared key or passphrase</label>
-        <div class="row">
-          <input
-            type="password"
-            id="key"
-            autocomplete="off"
-            spellcheck="false"
-            autocapitalize="off"
-            placeholder="Enter a secret"
-          /><button id="show">Show</button>
-        </div>
-        <div class="tools">
-          <button id="generate">Generate 256-bit key</button
-          ><button id="copy">Copy secret</button>
-        </div>
-        <small id="hint"></small>
-        <button id="go" class="primary">Hide &amp; verify</button>
-        <p id="status" role="status"></p>
-        <div id="result" hidden>
-          <b id="label"></b>
-          <pre id="content" hidden></pre>
-          <a class="download" id="download">Download PNG</a
-          ><a class="download" id="jpeg" hidden download="meme.jpg"
-            >Download JPEG</a
-          >
-        </div>
-      </section>
-      <section class="risk" id="survival">
-        <h2>Message survival</h2>
-        <div id="before">
-          <h3>
-            <svg><use href="#warn" /></svg>Edits can destroy the message
-          </h3>
-          <p>
-            Send the original PNG as a file. A social app may resize your image
-            without asking.
-          </p>
-          <div class="testline">
-            <span>Cropping</span><b class="error">High risk</b>
+      </div>
+      <div id="auraspeak">
+        <div class="heading">
+          <div>
+            <h2 data-text="Auraspeak">Auraspeak</h2>
+            <p>Auraspeak hides encrypted messages in ordinary prose.</p>
           </div>
-          <div class="testline">
-            <span>Resizing</span><b class="error">High risk</b>
-          </div>
-          <div class="testline">
-            <span>Screenshots</span><b class="error">High risk</b>
-          </div>
-          <div class="testline">
-            <span>JPEG compression</span><b class="caution">Varies</b>
-          </div>
-          <div class="testline">
-            <span>Original file</span><b class="pass">Best choice</b>
-          </div>
-          <p id="explain">
-            Hide a message to test seven versions of your image here.
-          </p>
+          <button
+            type="button"
+            id="proseIndex"
+            class="position"
+            title="Next Auraspeak example"
+          ></button>
         </div>
-        <div id="after" hidden>
-          <p id="verdict" role="status"></p>
-          <div id="liveRows"></div>
-          <small
-            >Lost means the edited copy could not be decoded. Keep the original.
-            Screenshots and social uploads are untested.</small
-          >
+        <div class="exchange">
+          <section>
+            <h3>01 / Hidden question</h3>
+            <div class="plaintext" id="plainRequest">What time is it?</div>
+            <div class="excerpt">
+              <div class="excerptLabel">
+                <strong>Visible prose</strong>
+                <span id="sizeRequest"></span>
+              </div>
+              <blockquote id="demoRequest"></blockquote>
+            </div>
+          </section>
+          <section>
+            <h3>02 / Hidden reply</h3>
+            <div class="plaintext" id="plainReply"></div>
+            <div class="excerpt">
+              <div class="excerptLabel">
+                <strong>Visible prose</strong>
+                <span id="sizeReply"></span>
+              </div>
+              <blockquote id="demoReply"></blockquote>
+            </div>
+          </section>
         </div>
-        <button id="tryTests">
-          Run an example test <svg><use href="#dice" /></svg>
-        </button>
-      </section>
+        <div class="demoBar">
+          <div><small>Passphrase</small><strong id="demoKey"></strong></div>
+          <p id="demoStatus" role="status"></p>
+        </div>
+      </div>
     </div>
     <footer>
       <p>
-        <b>Experimental</b> · Hidden content may be detectable. A file label
-        alone does not verify a signature. All processing stays in this browser.
+        <b>Experimental</b> · Hidden content may be detectable. All processing
+        stays in this browser.
       </p>
-      <button id="reset">Clear all</button>
-    </footer>
-    <dialog id="lab" aria-labelledby="labTitle">
-      <div class="row">
-        <h2 id="labTitle">Recovery lab</h2>
-        <button id="dismiss" autofocus>Close</button>
-      </div>
-      <p>
-        Test a fresh image and key against edits that can damage a hidden
-        message.
-      </p>
-      <div class="layout">
-        <section>
-          <h2>Test image</h2>
-          <canvas
-            id="demoCanvas"
-            hidden
-            aria-label="Generated cover with embedded sample"
-          ></canvas>
-          <div id="demoSize" class="meta"></div>
-          <div class="row">
-            <a class="download" hidden id="demoPng" download="example.png"></a
-            ><a class="download" hidden id="demoJpg" download="example.jpg"></a>
-          </div>
-        </section>
-        <section class="editor">
-          <h2>Example payload</h2>
-          <select id="scenario" aria-label="Example type">
-            <option value="kem">ML-KEM-768 · Encrypted message</option>
-            <option value="sign">ML-DSA-65 · Signature</option>
-            <option value="kemKey">ML-KEM-768 · Public key</option>
-            <option value="dsaKey">ML-DSA-65 · Public key</option>
-            <option value="full">Maximum size · Random bytes</option>
-          </select>
-          <div id="demoText">
-            <label for="demoMessage">Example message</label
-            ><textarea
-              id="demoMessage"
-              rows="3"
-              spellcheck="false"
-              autocomplete="off"
-            ></textarea>
-            <div class="tools">
-              <span class="meta" id="demoCount"></span
-              ><button id="custom">Run my message</button>
-            </div>
-          </div>
-          <button id="again" class="primary">
-            <svg><use href="#dice" /></svg>Randomize
-          </button>
-          <div id="demoResults" hidden>
-            <p id="summary"></p>
-            <label for="demoKey">Shared image key</label>
-            <div class="row">
-              <input
-                id="demoKey"
-                type="password"
-                readonly
-                autocomplete="off"
-              /><button id="seeKey">Show</button
-              ><button id="copyDemo">Copy</button>
-            </div>
-          </div>
-        </section>
-        <section class="risk">
-          <h2>Message survival</h2>
-          <p id="demoVerdict" role="status"></p>
-          <div id="report"></div>
-          <small
-            >Lost means this copy failed to decode. Other sharing apps may
-            produce different results.</small
-          >
-          <button id="retest">
-            Repeat tests <svg><use href="#refresh" /></svg>
-          </button>
-          <p role="status" id="demoStatus"></p>
-        </section>
-      </div>
-      <small
-        >Use the shared key in Reveal to recover the file. Closing or replacing
-        this example discards its recipient key. You won’t be able to decrypt
-        the inner ciphertext later.</small
+      <a
+        class="sourceLink"
+        href="https://github.com/OR13/didme.me"
+        target="_blank"
+        rel="noopener noreferrer"
+        >View source <span aria-hidden="true">↗</span></a
       >
-    </dialog>
+    </footer>
   </main>
   <script>
     /*BUNDLE*/

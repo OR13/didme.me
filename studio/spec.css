@@ -1,0 +1,168 @@
+@font-face {
+  font-family: Chakra;
+  src: url(data:font/woff2;base64,CHAKRAFONT) format('woff2');
+  font-weight: 700;
+}
+@font-face {
+  font-family: Plex;
+  src: url(data:font/woff2;base64,PLEXFONT) format('woff2');
+}
+:root {
+  color-scheme: dark;
+  background: #0b0b0b;
+  color: #eee;
+  font: 16px/1.6 system-ui, sans-serif;
+  --line: #3d3d3d;
+  --accent: #ff5b59;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  padding: 14px max(20px, calc((100% - 820px) / 2));
+  white-space: nowrap;
+  background: #111;
+}
+header a {
+  font: 700 22px Chakra, sans-serif;
+  text-decoration: none;
+}
+header span {
+  color: var(--accent);
+}
+main {
+  max-width: 860px;
+  margin: auto;
+  padding: 42px 20px 72px;
+}
+h1,
+h2,
+h3 {
+  font-family: Chakra, sans-serif;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(42px, 8vw, 78px);
+  margin: 0;
+}
+h2 {
+  font-size: 28px;
+  margin: 2em 0 0.55em;
+}
+h3 {
+  margin: 1.25em 0 0.4em;
+}
+p,
+li {
+  max-width: 75ch;
+}
+p {
+  margin: 0.65em 0 1em;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+a:hover {
+  color: var(--accent);
+}
+.lead {
+  color: #ddd;
+  font-size: clamp(18px, 2.8vw, 23px);
+  max-width: 57ch;
+  margin: 0.7em 0;
+}
+nav,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+nav {
+  padding: 12px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+code,
+pre {
+  font-family: Plex, monospace;
+}
+code {
+  overflow-wrap: anywhere;
+}
+pre {
+  background: #151515;
+  border: 1px solid var(--line);
+  padding: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+form {
+  border: 1px solid var(--line);
+  background: #131313;
+  padding: 18px;
+  display: grid;
+  gap: 12px;
+}
+label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+input,
+button {
+  font: inherit;
+  color: inherit;
+  background: #0c0c0c;
+  border: 1px solid #777;
+  border-radius: 0;
+  padding: 9px;
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+}
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+button:hover {
+  border-color: #eee;
+}
+button:focus-visible,
+input:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.primary {
+  background: #eee;
+  color: #111;
+  justify-self: start;
+}
+.error {
+  color: #ff807d;
+}
+.muted {
+  color: #bbb;
+}
+dl dt {
+  font-weight: 700;
+}
+dl dd {
+  margin: 0 0 1em;
+}
+#status {
+  margin: 0.6em 0;
+  min-height: 1.6em;
+}
+#output pre {
+  max-height: 26rem;
+  overflow: auto;
+}
+.example {
+  margin-top: 12px;
+}

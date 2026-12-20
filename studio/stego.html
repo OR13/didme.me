@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"
+  />
+  <title>Image Stego v1 · did:me.me</title>
+  <link rel="canonical" href="https://didme.me/stego" />
+  <meta
+    name="description"
+    content="The did:me.me image carrier format, recovery process, and public interoperability fixtures."
+  />
+  <meta property="og:title" content="Image Stego v1 · did:me.me" />
+  <meta property="og:url" content="https://didme.me/stego" />
+  <meta property="og:image" content="https://didme.me/social-card.png" />
+  <style>
+    /*SPEC_STYLE*/
+  </style>
+  <header><a href="/">did<span>:</span>me<span>.</span>me</a></header>
+  <main>
+    <h1>Image Stego v1</h1>
+    <p class="lead">
+      A passphrase-protected binary payload carried in an image. This page
+      defines the carrier used by <a href="/method">did:meme</a>, not the
+      certificate or DID document inside it.
+    </p>
+    <p class="muted">Living standard · Experimental v1 wire format · Passphrase profile</p>
+    <p>This page is maintained in place and is not tied to a release tag. “v1” identifies the image wire format: compatible clarifications can update this page, but incompatible changes must use a different format version.</p>
+    <nav aria-label="On this page">
+      <a href="#use">Hide and reveal</a> <a href="#pixels">Pixel grid</a>
+      <a href="#carrier-v1">Frame and recovery</a>
+      <a href="#vectors">Test vectors</a>
+      <a href="#limits">Limits</a>
+    </nav>
+
+    <section id="use">
+      <h2>Hide and reveal</h2>
+      <ol>
+        <li>
+          In <a href="/vault#/stego/hide">Hide</a>, generate a city or upload a
+          cover, select a file, and choose a strong passphrase. Export the PNG.
+          The vault offers a JPEG only if recovery returns the exact original
+          payload.
+        </li>
+        <li>
+          Send the image as a file and send the passphrase separately. Keep the
+          original export. Cropping, resizing, screenshots and recompression can
+          prevent recovery.
+        </li>
+        <li>
+          In <a href="/vault#/stego/reveal">Reveal</a>, load the received PNG or
+          JPEG and enter the original passphrase. Download the bytes only after
+          successful authentication. For DID resolution, use
+          <a href="/method#resolver-section">the DID resolver</a> and provide
+          the expected DID separately.
+        </li>
+      </ol>
+    </section>
+
+    <section id="pixels">
+      <h2>Pixel grid</h2>
+      <p>
+        The v1 passphrase profile accepts PNG and JPEG. The reference limits
+        encoded inputs to 20,000,000 bytes and decoded images to 40,000,000
+        pixels for DID use. Choose a small grid for payloads up to 3,407 bytes
+        or a large grid for payloads up to 6,845 bytes. Select the aspect bucket
+        using long side divided by short side:
+      </p>
+      <dl>
+        <dt>At most 1.13</dt>
+        <dd>896 × 896 small; 1280 × 1280 large</dd>
+        <dt>Greater than 1.13, at most 1.46</dt>
+        <dd>1024 × 800 small; 1440 × 1120 large</dd>
+        <dt>Greater than 1.46, at most 1.92</dt>
+        <dd>1152 × 704 small; 1568 × 1024 large</dd>
+        <dt>Greater than 1.92</dt>
+        <dd>1280 × 640 small; 1792 × 896 large</dd>
+      </dl>
+      <p>
+        Swap dimensions for portrait orientation. The decoder recognizes the
+        large grid only from one of the listed exact dimension pairs, in either
+        orientation. The reference composites over white and center-crops to
+        fill the grid. It uses browser Canvas high-quality resampling for images
+        not already on the grid; the interpolation kernel and JPEG decoding can
+        vary by implementation. Use canonical dimensions for interoperability
+        testing.
+      </p>
+      <h3>Read bits</h3>
+      <p>
+        Visit 8×8 blocks left to right, then top to bottom. In each block use
+        luminance <code>Y = 0.299R + 0.587G + 0.114B</code>, with channel values
+        on the 0–255 scale. For each <code>(u,v)</code> in
+        <code>(1,1), (2,0), (0,2)</code>, in that order, compute the sum over x
+        and y:
+      </p>
+      <pre>
+C(u,v) = Σ Y(x,y) · f(u,x) · f(v,y)
+f(k,x) = cos((2x + 1)kπ/16) · (k = 0 ? 1/(2√2) : 1/2)
+bit = round(C(u,v)/26) mod 2</pre
+      >
+      <p>
+        Nearest-integer rounding breaks ties toward positive infinity; use the
+        parity even for negative values. The encoder moves each coefficient to
+        the nearest point on the lattice of the requested parity. The browser
+        repeats the projection up to three times to account for clipping and
+        rounding to 8-bit pixel values. Successful byte recovery, not identical
+        pixel values, is the encoding check.
+      </p>
+    </section>
+
+    <section id="carrier-v1">
+      <h2>Frame and recovery</h2>
+      <p>
+        Bit positions and byte offsets are zero-based. Pack bits
+        least-significant first within each byte. Let
+        <code>N = 3 × width × height / 64</code>. Use 18 body codewords unless
+        <code>N ≥ 768 + 36 × 255 × 8</code>, in which case use 36.
+      </p>
+      <ol>
+        <li>
+          <strong>Read the salt.</strong> Read 768 header positions
+          <code>floor(jN/768)</code> for <code>j = 0…767</code>. Majority-vote
+          corresponding bits in the three 256-bit copies and decode the
+          resulting shortened RS(32,16) word. The 16 data bytes are the salt;
+          the 16 parity bytes follow the data.
+        </li>
+        <li>
+          <strong>Derive keys.</strong> The passphrase must have at least 12
+          UTF-16 code units after trimming for the length check. Derive from the
+          untrimmed NFC-normalized UTF-8 string with PBKDF2-HMAC-SHA256, 600,000
+          iterations, the recovered salt, and a 64-byte output. Use the first 32
+          bytes for AES-256-GCM and the last 32 for AES-256-CTR.
+        </li>
+        <li>
+          <strong>Read the body.</strong> Take all non-header positions in
+          ascending order and group them into successive eight-bit slots,
+          ignoring a final partial slot. Rank each slot by its corresponding
+          16-byte block of the AES-CTR zero stream, using an all-zero initial
+          counter and a 64-bit counter field. Sort ranks as unsigned big-endian
+          values, breaking ties by original slot index. Read consecutive bytes
+          in ranked slot order.
+        </li>
+        <li>
+          <strong>Repair and authenticate.</strong> Decode each successive
+          255-byte body codeword as RS(255,191), then concatenate its 191 data
+          bytes. The first 12 bytes are the GCM nonce; the remaining bytes are
+          ciphertext and a trailing 16-byte tag. Authenticate with the UTF-8
+          string <code>did:meme/studio/v1</code> concatenated with the salt as
+          additional authenticated data. Release nothing unless verification
+          succeeds.
+        </li>
+        <li>
+          <strong>Read the payload.</strong> The plaintext is a one-byte payload
+          label, a two-byte unsigned big-endian length, that many payload bytes,
+          and padding through the end of the fixed-length frame. Require a
+          nonzero length within the selected grid’s capacity. The file workflow
+          uses label 4 (binary). The DID method requires label 4 and separately
+          validates the CMS/X.509 payload.
+        </li>
+      </ol>
+      <p>
+        Both Reed–Solomon codes use GF(256) with polynomial <code>0x11d</code>,
+        generator base 0, and parity appended after data. The shortened salt
+        code uses 16 parity symbols; the body code uses 64. An encoder generates
+        a fresh random salt and nonce, pads its plaintext to the selected
+        capacity, and fills unused pixel slots independently. See the
+        <a href="/method-v1.js">browser reference</a> for the current
+        implementation.
+      </p>
+    </section>
+
+    <section id="vectors">
+      <h2>Public test vectors</h2>
+      <p>
+        Both images use binary label 4. The passphrases are public fixtures; do
+        not reuse them. In the manifest, SHA-256 covers the recovered
+        <em>complete payload</em> (the P7B bytes), not the enclosed certificate
+        used as the DID thumbprint.
+      </p>
+      <ul>
+        <li>
+          ML-DSA-65: <a href="/stego-v1/alice.jpg">carrier image</a> ·
+          <a href="/stego-v1/alice.p7b">expected payload</a> · passphrase
+          <code>black lantern radio drift solar viper</code>
+        </li>
+        <li>
+          ML-KEM-768: <a href="/stego-v1/bob.jpg">carrier image</a> ·
+          <a href="/stego-v1/bob.p7b">expected payload</a> · passphrase
+          <code>white halo radio lynx onyx phantom</code>
+        </li>
+      </ul>
+      <p>
+        <a href="/stego-v1/vectors.json">Download the vector manifest</a> for
+        file paths, lengths, and expected digests.
+      </p>
+    </section>
+
+    <section id="limits">
+      <h2>Limits and security</h2>
+      <p>
+        The carrier protects and authenticates the payload, not the pixels or
+        the sender’s identity. Content can be lost through image processing, and
+        successful recovery does not prove who produced the carrier. This format
+        does not promise that hidden content goes undetected. Use a generated
+        passphrase, do not embed private keys, and avoid covers containing
+        identifying details or unnecessary metadata. Keep the original bytes and
+        passphrase somewhere you can recover them.
+      </p>
+    </section>
+  </main>
+</html>

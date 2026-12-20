@@ -58,25 +58,25 @@ export function verdict(target, lost) {
   target.classList.toggle('warning', lost.length > 0);
   const heading = document.createElement('b');
   heading.textContent = lost.length
-    ? lost.length + ' of 7 copies lost the message'
-    : 'All 7 copies recovered';
+    ? 'Send the original PNG'
+    : 'The message survived every tested edit';
   const advice = document.createElement('span');
   const risks = new Set(
     lost.map((name) =>
       name.startsWith('Crop')
         ? 'cropping'
         : name.startsWith('Resize')
-          ? name.includes('+')
-            ? 'resizing with compression'
-            : 'resizing'
-          : 'JPEG compression'
+        ? name.includes('+')
+          ? 'resizing with compression'
+          : 'resizing'
+        : 'JPEG compression'
     )
   );
   if (risks.has('resizing')) risks.delete('resizing with compression');
   advice.textContent = lost.length
     ? 'Avoid ' +
       new Intl.ListFormat('en', { type: 'conjunction' }).format(risks) +
-      '. Send the original PNG as a file.'
-    : 'Keep the original. Other edits can still destroy the message.';
+      '.'
+    : 'Keep the original PNG in case other edits damage the message.';
   target.replaceChildren(heading, advice);
 }

@@ -11,9 +11,14 @@ export const kinds = [
   'Public key',
   'Signature',
   'Ciphertext',
-  'Binary'
+  'Binary',
+  'File'
 ];
-export const limit = 18 * 191 - 16 - 12 - 3;
+// Both grids use the same RS(255,191) code. Keep the original frame for small images.
+const capacity = (words) => words * 191 - 16 - 12 - 3;
+const wordCount = (n) => (n >= 768 + 36 * 255 * 8 ? 36 : 18);
+export const smallLimit = capacity(18);
+export const limit = capacity(36);
 export const random = (n) => crypto.getRandomValues(new Uint8Array(n));
 export const newKey = () =>
   'm1.' +
@@ -141,18 +146,19 @@ function gcm(salt, iv) {
   };
 }
 export async function seal(secret, type, data, n) {
+  const words = wordCount(n);
   if (
     !Number.isInteger(type) ||
     !kinds[type] ||
     !data.length ||
-    data.length > limit ||
+    data.length > capacity(words) ||
     n < 37488
   )
     throw Error('Invalid payload size or type.');
   const salt = random(16),
     iv = random(12),
     [aes, map] = await keys(secret, salt);
-  const message = random(limit + 3);
+  const message = random(capacity(words) + 3);
   message.set([type, data.length >> 8, data.length & 255]);
   message.set(data, 3);
   const cipher = new Uint8Array(
@@ -160,12 +166,14 @@ export async function seal(secret, type, data, n) {
   );
   const { header, body } = await slots(n, secret),
     order = await permutation(map, Math.floor(body.length / 8));
-  const bits = random(n).map((b) => b & 1);
+  const padding = random(Math.ceil(n / 8));
+  const bits = new Uint8Array(n);
+  for (let i = 0; i < n; i++) bits[i] = (padding[i >> 3] >> i % 8) & 1;
   const h = protect(salt, 16);
   for (let i = 0; i < 768; i++)
-    bits[header[i]] = (h[(i >> 3) % 32] >> (i % 8)) & 1;
+    bits[header[i]] = (h[(i >> 3) % 32] >> i % 8) & 1;
   const frame = new Uint8Array([...iv, ...cipher]);
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < words; i++) {
     const word = protect(frame.subarray(i * 191, i * 191 + 191), 64);
     for (let j = 0; j < 255; j++)
       for (let b = 0; b < 8; b++)
@@ -179,13 +187,14 @@ export async function open(secret, bits) {
   for (let i = 0; i < 256; i++) {
     const votes =
       bits[header[i]] + bits[header[i + 256]] + bits[header[i + 512]];
-    if (votes >= 2) h[i >> 3] |= 1 << (i % 8);
+    if (votes >= 2) h[i >> 3] |= 1 << i % 8;
   }
   const salt = repair(h, 16),
     [aes, map] = await keys(secret, salt),
     order = await permutation(map, Math.floor(body.length / 8));
-  const frame = new Uint8Array(18 * 191);
-  for (let i = 0; i < 18; i++) {
+  const words = wordCount(bits.length);
+  const frame = new Uint8Array(words * 191);
+  for (let i = 0; i < words; i++) {
     const word = new Uint8Array(255);
     for (let j = 0; j < 255; j++)
       for (let b = 0; b < 8; b++)
@@ -201,6 +210,7 @@ export async function open(secret, bits) {
   );
   const type = msg[0],
     len = msg[1] * 256 + msg[2];
-  if (!kinds[type] || !len || len > limit) throw Error('Invalid message');
+  if (!kinds[type] || !len || len > capacity(words))
+    throw Error('Invalid message');
   return { type, data: msg.slice(3, 3 + len) };
 }

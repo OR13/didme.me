@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>did:meme method · did:me.me</title>
+    <link rel="canonical" href="https://didme.me/method" />
+    <meta
+      name="description"
+      content="The experimental did:meme method derives an immutable DID document from an X.509 certificate carried in an image."
+    />
+    <meta property="og:title" content="did:meme method" />
+    <meta property="og:url" content="https://didme.me/method" />
+    <meta property="og:image" content="https://didme.me/social-card.png" />
+    <style>
+      /*SPEC_STYLE*/
+    </style>
+  </head>
+  <body>
+    <header><a href="/">did<span>:</span>me<span>.</span>me</a></header>
+    <main>
+      <h1>did:meme method</h1>
+      <p class="lead">
+        Recover an X.509 certificate from an image. Its SHA-256 thumbprint
+        identifies one immutable DID document.
+      </p>
+      <p class="muted">
+        Living standard · Experimental certificate profile · Not a W3C Recommendation.
+      </p>
+      <p>This page is the current specification and is maintained in place. It is not tied to a release tag. The separate image carrier version identifies the wire format, not an edition of this page.</p>
+      <nav aria-label="On this page">
+        <a href="#resolver-section">Try it</a><a href="#syntax">Identifier</a
+        ><a href="#operations">Operations</a
+        ><a href="#representation">Representation</a
+        ><a href="#security">Security</a><a href="#privacy">Privacy</a>
+      </nav>
+
+      <section id="resolver-section">
+        <h2>Resolve an image</h2>
+        <p>
+          Supply a PNG or JPEG and its passphrase. Add an expected DID to verify
+          that the recovered certificate matches it. Without an expected DID,
+          this derives an identifier rather than verifying one. Nothing is
+          uploaded.
+        </p>
+        <form id="resolver">
+          <label
+            >Carrier image
+            <input
+              id="image"
+              type="file"
+              required
+              accept="image/png,image/jpeg"
+          /></label>
+          <label
+            >Passphrase
+            <input
+              id="phrase"
+              type="password"
+              required
+              autocomplete="off"
+              spellcheck="false"
+          /></label>
+          <label
+            >Expected DID (optional)
+            <input
+              id="expected"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="did:meme:…"
+          /></label>
+          <button class="primary" id="resolve" disabled>Resolve image</button>
+        </form>
+        <div class="buttons example">
+          <button id="alice" type="button" disabled>
+            Try ML-DSA-65 example</button
+          ><button id="bob" type="button" disabled>
+            Try ML-KEM-768 example
+          </button>
+        </div>
+        <p id="status" role="status"></p>
+        <div id="output" hidden>
+          <div class="buttons">
+            <button id="download-json" type="button">
+              Download DID JSON-LD</button
+            ><button id="download-nq" type="button">Download N-Quads</button>
+          </div>
+          <pre id="document" aria-label="Resolved DID document"></pre>
+        </div>
+      </section>
+
+      <section id="syntax">
+        <h2>Method and identifier</h2>
+        <p>
+          This draft profiles the method requirements in
+          <a href="https://www.w3.org/TR/2026/CRD-did-1.1-20261216/#methods"
+            >DID 1.1 Candidate Recommendation Draft §7</a
+          >. The method name is <code>meme</code>. Uppercase requirement words
+          have the meanings in
+          <a href="https://www.rfc-editor.org/info/bcp14">BCP 14</a>.
+        </p>
+        <p>
+          The grammar uses
+          <a href="https://www.rfc-editor.org/rfc/rfc5234.html">RFC 5234</a> and
+          <a href="https://www.rfc-editor.org/rfc/rfc7405.html">RFC 7405</a>
+          ABNF.
+        </p>
+        <pre>
+meme-did = %s"did:meme:" 42base64url last-char
+base64url = ALPHA / DIGIT / "-" / "_"
+last-char = %s"A" / %s"E" / %s"I" / %s"M" / %s"Q" / %s"U" / %s"Y" / %s"c" / %s"g" / %s"k" / %s"o" / %s"s" / %s"w" / %s"0" / %s"4" / %s"8"
+meme-verification-url = meme-did %s"#0"</pre
+        >
+        <p>
+          The method-specific identifier MUST be the 43-character, unpadded
+          base64url encoding of SHA-256 over the exact DER bytes of the
+          end-entity X.509 certificate, including its enclosing SEQUENCE. This
+          is the value defined for
+          <a href="https://www.rfc-editor.org/rfc/rfc7517.html#section-4.9"
+            ><code>x5t#S256</code></a
+          >. Treat every character as case-sensitive; perform no normalization.
+          Reject padding, nonzero pad bits, percent-encoded aliases, additional
+          identifier segments, paths, and queries. The final base64url character
+          is restricted because the two unused bits MUST be zero. Do not hash
+          the image, CMS wrapper, SPKI, or JWK. Re-embedding the same
+          certificate leaves the DID unchanged; reissuing a certificate normally
+          creates a different DID even for the same key.
+        </p>
+        <p>
+          The identified subject is the certificate-bound key represented by the
+          document, not a claim about a person, organization, or DNS name. No
+          registry assigns names. Under SHA-256’s collision-resistance
+          assumption, distinct accepted certificates have distinct identifiers.
+          This draft has no discovery service: a digest alone does not locate an
+          image.
+        </p>
+      </section>
+
+      <section id="operations">
+        <h2>Method operations</h2>
+        <h3>Create</h3>
+        <p>
+          The controller obtains a certificate for a key pair they control,
+          meeting the profile below; computes the DID from its DER; and
+          <a href="/stego#use">embeds</a>
+          the certificate in a v1 image using a passphrase. Creation is local,
+          with no write to a registry and no permission from an operator. The
+          codec MUST recover the exact certificate payload from the exported
+          image before a creator distributes it. Share the image and expected
+          DID with the resolver, and send the passphrase over a separate
+          authorized channel. Anyone can package public certificate bytes;
+          creation does not prove possession of the private key or give the
+          packager control.
+        </p>
+        <h3>Resolve (Read)</h3>
+        <ol>
+          <li>
+            Take an expected <code>meme-did</code>, caller-supplied image bytes
+            and passphrase as method inputs. Reject malformed DIDs before
+            decoding. There is no default network lookup or fallback.
+            Implementations MUST NOT fetch a location from the identifier or
+            from certificate extensions.
+          </li>
+          <li>
+            Decode a PNG or JPEG within the 20,000,000-byte and 40,000,000-pixel
+            limits. Run the passphrase branch of the
+            <a href="/stego#carrier-v1">Image Stego v1 carrier decoder</a>,
+            require authenticated payload type 4, and parse the complete
+            recovered bytes as the restricted CMS certificate bundle below.
+            Never consume unauthenticated decoded bytes as a certificate.
+          </li>
+          <li>
+            Compute the SHA-256 digest over the extracted certificate DER.
+            Require an exact match with the requested DID. Project the key and
+            relationships in <a href="#representation">Representation</a>. The
+            expected digest check, not trust in the sender or issuer,
+            authenticates the deterministic result for that identifier.
+          </li>
+        </ol>
+        <p>
+          On success return DID document metadata <code>{}</code>; a
+          representation response also reports its content type. Invalid syntax
+          returns <code>invalidDid</code>; unsupported method dispatch returns
+          <code>methodNotSupported</code>; missing image or passphrase, image
+          recovery failure, unacceptable carrier/certificate, or digest mismatch
+          returns <code>notFound</code> and no document. An unsupported
+          requested DID representation returns
+          <code>representationNotSupported</code>. A local interface MAY provide
+          safe diagnostic detail without returning image, passphrase or
+          certificate subject data in error metadata. A dereferencer first
+          resolves the base DID with the same inputs. <code>#0</code> returns
+          the single verification method; any other fragment has no resource.
+        </p>
+        <h3>Update and deactivate</h3>
+        <p>
+          Neither operation is supported. There is no mutable document, update
+          authority, transaction, or revocation registry. Return a local
+          unsupported-operation failure without changing resolution. To rotate
+          keys or change certificates, create a new DID and communicate the
+          replacement separately. Deleting an image, expiring or revoking the
+          certificate, or ceasing to use the private key does not deactivate the
+          old DID. Applications MUST apply their own acceptance and revocation
+          policies.
+        </p>
+        <h3 id="carrier">Certificate profile</h3>
+        <p>
+          Use the
+          <a href="/stego#carrier-v1">Image Stego v1 passphrase carrier</a>.
+          This method accepts authenticated payload label 4 only.
+        </p>
+        <p>
+          The authenticated payload MUST be one DER CMS
+          <code>ContentInfo</code> with <code>signedData</code>: version 1,
+          empty digest algorithms and signer infos, <code>id-data</code> with
+          absent eContent, exactly one X.509 certificate, and no CRLs. This is
+          the certificate-only form of
+          <a href="https://www.rfc-editor.org/rfc/rfc5652.html#section-5.2"
+            >RFC 5652 §5.2</a
+          >; it is not a CMS signature. Require X.509 v3, explicit Basic
+          Constraints with CA false, and Key Usage limited to digital signature
+          for ML-DSA-65 or key encipherment for ML-KEM-768. Reject duplicate
+          extensions and trailing data. Recognize only the two
+          SubjectPublicKeyInfo shapes in the table below, with absent algorithm
+          parameters and zero unused bits. Extended Key Usage, issuer trust,
+          revocation and validity are not evaluated by resolution; they can
+          constrain application acceptance.
+        </p>
+      </section>
+
+      <section id="representation">
+        <h2>DID document and RDF representation</h2>
+        <p>
+          The method’s JSON-LD representation uses <code>application/did</code>
+          and one context: the W3C
+          <a href="https://www.w3.org/TR/cid-1.0/#json-ld-context"
+            >Controlled Identifiers context</a
+          >. It defines all terms used here, including <code>JsonWebKey</code>.
+          Its type-scoped context defines <code>publicKeyJwk</code> as
+          <code>@json</code>, preserving JWK members as data. This CID-only
+          profile does not claim conformance to the DID 1.1 JSON-LD
+          representation rule requiring the DID context first.
+        </p>
+        <pre>{ "@context": "https://www.w3.org/ns/cid/v1" }</pre>
+        <p>
+          Emit a single <code>verificationMethod</code> array entry of type
+          <code>JsonWebKey</code>, with full IDs <code>&lt;DID&gt;#0</code> and
+          <code>&lt;DID&gt;</code> as its <code>id</code> and
+          <code>controller</code>. The JWK contains exactly
+          <code>kty: "AKP"</code>, <code>alg</code> and <code>pub</code>. Encode
+          the raw subjectPublicKey BIT STRING contents, excluding the unused-bit
+          count, as unpadded base64url. Do not include the SPKI wrapper, private
+          key fields, or certificate metadata. List applicable relationships as
+          arrays referencing the absolute <code>#0</code> URL; omit all others.
+        </p>
+        <dl>
+          <dt>ML-DSA-65 · OID 2.16.840.1.101.3.4.3.18 · 1,952 bytes</dt>
+          <dd>
+            Use <code>alg: "ML-DSA-65"</code> per
+            <a href="https://www.rfc-editor.org/rfc/rfc9964.html">RFC 9964</a>.
+            Emit <code>authentication</code> and <code>assertionMethod</code>.
+            See
+            <a href="https://www.rfc-editor.org/rfc/rfc9881.html">RFC 9881</a>
+            for SPKI.
+          </dd>
+          <dt id="ML-KEM-768">
+            ML-KEM-768 · OID 2.16.840.1.101.3.4.4.2 · 1,184 bytes
+          </dt>
+          <dd>
+            Use <code>alg: "https://didme.me/method#ML-KEM-768"</code> for the
+            raw encapsulation key from
+            <a href="https://www.rfc-editor.org/rfc/rfc9935.html">RFC 9935</a>.
+            This collision-resistant URI is defined by this method, not
+            registered as a JOSE algorithm, and is not an HPKE suite. Emit only
+            <code>keyAgreement</code>, for KEM-based key establishment. Do not
+            interpret it as a signing algorithm or a complete encryption
+            protocol.
+          </dd>
+        </dl>
+        <p>
+          For <code>application/n-quads</code>, run the
+          <a
+            href="https://www.w3.org/TR/json-ld11-api/#deserialize-json-ld-to-rdf-algorithm"
+            >JSON-LD 1.1 RDF transformation</a
+          >. <code>publicKeyJwk</code> is one <code>rdf:JSON</code> literal,
+          preserving all JWK members; relationship values are IRIs. N-Quads is
+          an export, not a DID Core media type. On the reverse path, frame by
+          the requested DID, embed its verification method, preserve
+          relationship references as IRIs, apply the same context, restore array
+          shape and omit empty relationships. The required invariant is the same
+          RDF graph and equivalent DID document, not the same JSON whitespace or
+          member order. The reference uses a pinned local copy of the Controlled
+          Identifiers context and does not fetch contexts during conversion.
+        </p>
+      </section>
+
+      <section id="security">
+        <h2>Security considerations</h2>
+        <p>
+          <strong>Trust boundary.</strong> The passphrase protects and
+          authenticates carrier payload bytes, not the cover image, creation
+          time, author, issuer, or private-key possession. The expected DID
+          binds the extracted certificate and resulting key, but only if the
+          expected DID comes from an authenticated source. An interceptor able
+          to substitute both the expected DID and the image can cause acceptance
+          of a different identifier; authenticate the expected DID separately.
+          If an application requires identity, freshness, or control, it must
+          verify the appropriate PKIX policy or a fresh proof of private-key
+          possession independently. The method adds no document signature and no
+          endpoint authentication protocol; if transported over a network, use
+          an authenticated channel (such as correctly validated HTTPS) and do
+          not send the passphrase to a resolver. No services or DLT peers are
+          defined.
+        </p>
+        <p>
+          <strong>Threats and residual risk.</strong> Eavesdroppers can observe
+          the image, traffic and its distribution and can attempt to guess a
+          weak passphrase offline. Use an independent strong passphrase.
+          Replaying a carrier returns the same immutable result and never proves
+          freshness or current authority. Insertion or modification of protected
+          data fails authentication or the expected digest check; cover-only
+          changes can leave a valid result intact. Deletion, destructive
+          transformations and malformed or oversized images can deny service.
+          Bound input, decoded pixels, parsing and work per request; never fetch
+          remote carrier URLs or send amplified replies from this method.
+          Compromised endpoints, faulty parsers, broken primitives or a stolen
+          key remain risks. There are no authorized updates or deactivation
+          transactions to authenticate. Private keys, seeds and passphrases are
+          secret and MUST NOT enter documents, links, or resolver logs.
+        </p>
+      </section>
+
+      <section id="privacy">
+        <h2>Privacy considerations</h2>
+        <p>
+          Resolve locally and avoid logging or retaining uploaded data,
+          passphrases, or certificate fields. Although the document omits
+          certificate subjects, serial numbers and issuer data, a recipient who
+          recovers the certificate sees them. A known certificate can be linked
+          to its DID, and reusing the DID or public key can correlate activity
+          across contexts. Neither an opaque digest nor a carrier provides
+          anonymity; holders may retain, copy or repurpose the data
+          indefinitely. Do not infer a real-world identity from successful
+          decoding. Prefer separate identifiers where correlation is
+          undesirable, authenticate senders when necessary, and treat
+          unsolicited images as untrusted. Keeping resolution local reduces
+          surveillance and traffic exposure, but loss of the passphrase or image
+          can exclude legitimate recipients; share them accessibly using
+          separate trusted channels and keep a recoverable copy. Deleting your
+          copy does not erase others’ copies.
+        </p>
+      </section>
+    </main>
+    <script src="/method-v1.js" defer></script>
+  </body>
+</html>

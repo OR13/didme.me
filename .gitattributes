@@ -1,0 +1,2 @@
+# Keep the W3C context's exact published bytes for its normative digest.
+studio/cid-context.json -text -whitespace linguist-vendored

@@ -4,16 +4,25 @@
   "type": "module",
   "scripts": {
     "build": "node build.js",
-    "test": "npm run build && node --test test.js"
+    "test:interop": "npm run build && node --test --test-name-pattern=OpenSSL vault.test.js",
+    "test:model": "npm run build && TEST_AURA_MODEL=1 node --test auraspeak.test.js",
+    "test": "npm run build && node --test test.js vault.test.js auraspeak.test.js method.test.js",
+    "social-card": "node render-social-card.js",
+    "demos": "node generate-demos.js"
   },
   "dependencies": {
     "@fontsource/chakra-petch": "5.3.1",
     "@fontsource/ibm-plex-mono": "5.3.2",
-    "@noble/post-quantum": "0.8.0",
-    "@zxing/library": "0.23.0"
+    "@scure/bip39": "1.6.0",
+    "@zxing/library": "0.23.0",
+    "asn1js": "3.0.6",
+    "fflate": "0.8.3",
+    "jsonld": "9.0.0"
   },
   "devDependencies": {
+    "@huggingface/transformers": "4.3.2",
     "esbuild": "0.28.2",
+    "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",
     "playwright-core": "1.66.1"
   }
 }

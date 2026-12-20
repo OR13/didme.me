@@ -12,14 +12,30 @@ const basis = [
     return f(v, i >> 3) * f(u, i % 8);
   })
 );
-export function dimensions(w, h) {
-  if (w / h > 1.92) return [1280, 640];
-  if (h / w > 1.92) return [640, 1280];
-  if (w / h > 1.46) return [1152, 704];
-  if (h / w > 1.46) return [704, 1152];
-  if (w / h > 1.13) return [1024, 800];
-  if (h / w > 1.13) return [800, 1024];
-  return [896, 896];
+const grids = [
+  [
+    [896, 896],
+    [1024, 800],
+    [1152, 704],
+    [1280, 640]
+  ],
+  [
+    [1280, 1280],
+    [1440, 1120],
+    [1568, 1024],
+    [1792, 896]
+  ]
+];
+export function dimensions(w, h, large) {
+  const wide = Math.max(w, h),
+    short = Math.min(w, h);
+  // A received file carries the grid size in its pixel dimensions.
+  if (large === undefined)
+    large = grids[1].some(([x, y]) => wide === x && short === y);
+  const ratio = wide / short;
+  const index = ratio > 1.92 ? 3 : ratio > 1.46 ? 2 : ratio > 1.13 ? 1 : 0;
+  const [x, y] = grids[large ? 1 : 0][index];
+  return w >= h ? [x, y] : [y, x];
 }
 export function raster(image, w, h) {
   const canvas = document.createElement('canvas');

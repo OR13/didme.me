@@ -1,19 +1,21 @@
-# did:meme
+# did:me.me
 
-## Private image studio
+A browser-local vault for post-quantum certificates, signatures, ciphertexts, and messages carried in images or Auraspeak text.
 
-Open [the offline studio](public/studio.html) in a browser to hide and recover a message or binary file with a shared key. See [instructions and limitations](studio/README.md). The older v2 demo below uses a different format and hardcoded credentials.
+- [Studio](https://didme.me/) shows the image and text workflows with public examples.
+- [Vault](https://didme.me/vault) creates and opens carriers, manages files, and uses native WebCrypto for supported keys.
+- [did:meme method](https://didme.me/method) and [Image Stego](https://didme.me/stego) are living standards for this project, not W3C Recommendations. They are maintained in place; the carrier wire version identifies compatibility, not a release edition.
 
-What's new in v2?
+The vault keeps keys and content in the browser. The optional local reply model downloads its assets only on request. See [the studio guide](studio/README.md) for usage, fixture provenance, limits, and tests.
 
-TLDR: DID Meme, is no longer a "DID Method".
+## Develop
 
-In v2, DID Meme is simply a way to share `did:jwk` for experimental post quantum cryptography.
+Use Node 22 or later. For the test suite, install Google Chrome and an OpenSSL build with ML-DSA, ML-KEM, and CMS support (tested with 4.1). Put that OpenSSL on PATH.
 
-<img src="./example-0.png" alt="example keys" />
+```sh
+npm ci --prefix studio --include=dev --ignore-scripts
+npm test
+npm run dev
+```
 
-If you see an image on social media you think might have an identifier inside, you can try to "resolve" the identifier from the image itself.
-
-If this process succeeds, you can decide to trust the identifier based on the context you have for it from social media.
-
-For example: [twitter.com/OR13b/status/1584257036966973441](https://twitter.com/OR13b/status/1584257036966973441)
+The dev server binds to localhost. `npm run build` generates the static site in `public/`; [Vercel configuration](vercel.json) serves it at the public routes. The GitHub [main branch](https://github.com/OR13/didme.me/tree/main) tracks the current source. Generated browser bundles are built during deployment.

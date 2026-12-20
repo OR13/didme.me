@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data: blob:; font-src data:; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; connect-src blob: https://or13.io/auraspeak/; form-action 'none'; base-uri 'none'"
+  />
+  <meta name="referrer" content="no-referrer" />
+  <title>did:me.me · Vault</title>
+  <link rel="canonical" href="https://didme.me/vault" />
+  <meta
+    name="description"
+    content="Hide and reveal messages in images or Auraspeak text, and manage your files and certificates in this browser."
+  />
+  <meta name="theme-color" content="#0b0b0b" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="did:me.me" />
+  <meta property="og:title" content="did:me.me · Vault" />
+  <meta
+    property="og:description"
+    content="Hide and reveal messages in images or Auraspeak text, and manage your files and certificates in this browser."
+  />
+  <meta property="og:url" content="https://didme.me/vault" />
+  <meta property="og:image" content="https://didme.me/social-card.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta
+    property="og:image:alt"
+    content="Meme stego. The white did:me.me lucky cat on a charcoal background beside an invitation to hide and reveal messages in images or Auraspeak text."
+  />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="did:me.me · Vault" />
+  <meta
+    name="twitter:description"
+    content="Hide and reveal messages in images or Auraspeak text, and manage your files and certificates in this browser."
+  />
+  <meta name="twitter:image" content="https://didme.me/social-card.png" />
+  <meta
+    name="twitter:image:alt"
+    content="Meme stego. The white did:me.me lucky cat on a charcoal background beside an invitation to hide and reveal messages in images or Auraspeak text."
+  />
+  <style>
+    /*STYLE*/
+  </style>
+  <!--SYMBOLS-->
+  <main spellcheck="false">
+    <!--HEADER-->
+    <div class="shell">
+      <aside id="rail">
+        <nav id="routes" aria-label="Vault navigation"></nav>
+        <a class="homeLink" href="/" id="studioLink">← Meme Stego</a>
+      </aside>
+      <div id="stage">
+        <div id="bar">
+          <div>
+            <a id="parentLink" hidden></a>
+            <h1 id="pageName" tabindex="-1">Overview</h1>
+          </div>
+          <div id="secretDetailActions" hidden></div>
+          <div id="secretActions" hidden>
+            <a href="#/secrets/import" id="importSecret">Import</a>
+            <a href="#/secrets/new" id="createItem"
+              ><span aria-hidden="true">+</span>Generate</a
+            >
+          </div>
+          <button id="deleteFile" class="danger" hidden>Delete</button>
+          <button id="browse">
+            <svg aria-hidden="true"><use href="#up" /></svg>Import files
+          </button>
+        </div>
+        <input hidden type="file" multiple id="intake" />
+        <div id="dropHint" hidden>Drop to import into this browser</div>
+        <div id="status" role="status"></div>
+        <div id="library" hidden>
+          <button id="zone">
+            <strong>Drop files here</strong>
+            <span>Images, text, keys, certificates and more</span>
+            <b>Browse files ↗</b>
+          </button>
+          <div id="shortcuts"></div>
+          <div class="row" id="recent">
+            <h2>Recent resources</h2>
+          </div>
+          <a id="createFile" href="#/files/new" hidden>+ New text file</a>
+          <label id="filterLabel" hidden
+            >Filter resources<input
+              type="search"
+              id="filter"
+              placeholder="Search by name, type or ID"
+              autocomplete="off"
+          /></label>
+          <div id="records"></div>
+        </div>
+        <div id="resource" hidden></div>
+        <div id="tools" hidden>
+          <p class="notice" id="support" role="status">
+            Checking WebCrypto and IndexedDB…
+          </p>
+
+          <div id="desk" class="panels">
+            <section>
+              <h2>
+                Secrets <span id="keyCount"></span
+                ><a href="#/secrets" id="manageKeys">Manage secrets →</a>
+              </h2>
+              <label for="keyName">Nickname</label>
+              <input
+                id="keyName"
+                maxlength="64"
+                placeholder="Random if blank"
+                autocomplete="off"
+              />
+              <div
+                class="algorithms"
+                role="group"
+                aria-label="Generate a secret"
+              >
+                <button id="phrase" aria-label="Generate passphrase">
+                  Passphrase<small>12 words</small>
+                </button>
+                <button id="dsa" aria-label="Generate ML-DSA-65 signing key">
+                  ML-DSA-65<small>Signing</small>
+                </button>
+                <button id="kem" aria-label="Generate ML-KEM-768 exchange key">
+                  ML-KEM-768<small>Exchange</small>
+                </button>
+                <button id="shared" aria-label="Generate 256-bit studio key">
+                  Shared key<small>256-bit</small>
+                </button>
+              </div>
+              <details id="imports">
+                <summary>Import a certificate or key</summary>
+                <label for="keyInput">PEM public key or shared key</label>
+                <textarea
+                  id="keyInput"
+                  rows="3"
+                  placeholder="Paste a public key, m1. secret or 64-digit hex key"
+                  autocomplete="off"
+                  spellcheck="false"
+                ></textarea>
+                <div class="actions">
+                  <button id="importKey">Import</button
+                  ><button id="keyFile">Open key or P7B certificate</button>
+                </div>
+              </details>
+              <div id="keys" class="entries"></div>
+              <div id="keyInfo" hidden>
+                <p class="mono" id="fingerprint"></p>
+                <p id="secretValue" class="mono" hidden></p>
+                <div class="actions" id="secretTools" hidden>
+                  <button id="revealSecret">Reveal</button>
+                  <button id="useProseSecret">Use in Auraspeak</button>
+                </div>
+                <div class="actions" id="keyExports">
+                  <button
+                    id="exportKey"
+                    aria-label="Download public key as PEM"
+                    title="Download public key as PEM"
+                  >
+                    Download PEM</button
+                  ><button id="copySecret" hidden>Copy secret</button
+                  ><button id="copyHex" hidden>Copy hex key</button
+                  ><button id="deleteKey" class="danger">Delete key</button>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h2>File</h2>
+              <label for="messageName">File name</label
+              ><input
+                id="messageName"
+                maxlength="80"
+                placeholder="Optional name"
+                autocomplete="off"
+              />
+              <div class="row">
+                <label for="body">File contents</label><small id="size"></small>
+              </div>
+              <textarea
+                id="body"
+                spellcheck="false"
+                rows="5"
+                placeholder="Write a message or import a file…"
+                autocomplete="off"
+              ></textarea>
+              <div class="actions">
+                <button id="save">Save file</button
+                ><button id="file">Import file</button
+                ><button id="saveBody">Download</button
+                ><button id="new">New</button>
+              </div>
+              <div id="ops" hidden>
+                <h3 id="active"></h3>
+                <p id="opHelp"></p>
+                <div class="actions">
+                  <button id="produce"></button><button id="consume"></button>
+                </div>
+                <div id="artifact" hidden>
+                  <p class="mono" id="report"></p>
+                  <div class="actions">
+                    <button id="exportArtifact"></button
+                    ><button id="hideArtifact">Hide in image</button>
+                  </div>
+                </div>
+              </div>
+              <details id="localModel">
+                <summary>Local replies · optional model</summary>
+                <p>SmolLM2 135M · Q8</p>
+                <small
+                  >Download about 167 MB from or13.io. Draft a response to the
+                  opened carrier or the message above. Prompts stay on this
+                  device.</small
+                >
+                <div class="actions">
+                  <button id="downloadModel">Download model</button
+                  ><button id="draftReply">Draft reply</button
+                  ><button id="clearModel" hidden>Remove cache</button>
+                </div>
+                <progress id="modelProgress" max="1" hidden></progress>
+                <p role="status" id="modelStatus"></p>
+                <div id="draftBox" hidden>
+                  <label for="draft">Model draft</label>
+                  <textarea rows="3" id="draft"></textarea>
+                  <div class="actions">
+                    <button id="useDraft">Use draft</button>
+                  </div>
+                </div>
+              </details>
+              <details id="auraspeak">
+                <summary>Auraspeak · encode or open prose</summary>
+                <p id="auraIntro">
+                  Turn the message into encoded prose or open a carrier.
+                </p>
+                <div id="auraSaved" hidden>
+                  <label for="auraPhrase">Use a saved passphrase</label>
+                  <select id="auraPhrase"></select>
+                </div>
+                <label for="auraSecret">Passphrase</label>
+                <input
+                  id="auraSecret"
+                  type="password"
+                  placeholder="Enter the exact passphrase"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <div class="actions">
+                  <button id="auraGenerate">Generate passphrase</button>
+                  <button id="auraShow">Show passphrase</button>
+                  <button id="auraCopy">Copy passphrase</button>
+                </div>
+                <div class="actions" role="group" aria-label="Carrier type">
+                  <button id="request" aria-pressed="true">Request</button>
+                  <button id="reply" aria-pressed="false">Reply</button>
+                  <button id="standalone" aria-pressed="false">
+                    Standalone
+                  </button>
+                </div>
+                <div id="parentBox" hidden>
+                  <label for="parentPoem"
+                    >Original request carrier or share link</label
+                  >
+                  <textarea
+                    id="parentPoem"
+                    rows="3"
+                    spellcheck="false"
+                  ></textarea>
+                </div>
+                <label for="poem" id="carrierLabel">Request carrier</label>
+                <textarea
+                  id="poem"
+                  spellcheck="false"
+                  rows="6"
+                  placeholder="Paste the complete prose here, or encode the message above."
+                ></textarea>
+                <div class="actions">
+                  <button id="encodePoem">Encode message</button>
+                  <button id="decodePoem">Open carrier</button>
+                  <button id="copyPoem">Copy carrier</button>
+                  <button id="sharePoem">Copy share link</button>
+                </div>
+                <div id="sharePoemBox" hidden>
+                  <label for="sharePoemURL">Share link</label>
+                  <textarea id="sharePoemURL" rows="2" readonly></textarea>
+                  <small>Share the passphrase separately.</small>
+                </div>
+                <p id="auraStatus" role="status"></p>
+                <div id="opened" hidden>
+                  <label for="recovered">Recovered message</label>
+                  <textarea id="recovered" rows="3" readonly></textarea>
+                  <div class="actions">
+                    <button id="useRecovered">Use as new message</button
+                    ><button id="respond">Write reply</button>
+                  </div>
+                </div>
+                <small
+                  >Up to 1,024 bytes. Requests and replies open once per tab.
+                  Keep the exact wording and punctuation.</small
+                >
+              </details>
+              <h2 class="saved">Saved files <span id="msgCount"></span></h2>
+              <div id="messages" class="entries"></div>
+            </section>
+            <section hidden id="prosePanel"></section>
+          </div>
+          <input id="picker" type="file" hidden />
+        </div>
+        <section id="certBuilder" hidden>
+          <div class="certFields">
+            <div>
+              <h2><span>01</span>Local issuer</h2>
+              <div class="phraseOptions">
+                <select id="certIssuer" aria-label="Local issuer"></select>
+                <button class="danger" id="forgetIssuer" hidden>
+                  Retire issuer
+                </button>
+              </div>
+              <input
+                id="issuerName"
+                hidden
+                maxlength="48"
+                autocomplete="off"
+                placeholder="Issuer name"
+                aria-label="Issuer name"
+              />
+              <p class="notice" id="subjectName"></p>
+              <p class="notice" id="issuerHelp"></p>
+            </div>
+            <div>
+              <h2><span>02</span>Choose a passphrase</h2>
+              <div class="phraseOptions">
+                <select id="certPhrase" aria-label="Saved passphrase"></select>
+                <button id="newCertPhrase">Generate passphrase</button>
+              </div>
+              <p class="notice">Generated passphrases are saved in Secrets.</p>
+            </div>
+            <div>
+              <h2><span>03</span>Choose an image</h2>
+              <button id="certDrop" aria-label="Choose a carrier image">
+                <span>Drop a PNG, JPEG or WebP here</span>
+                <canvas id="certPreview" hidden></canvas>
+              </button>
+              <input
+                hidden
+                type="file"
+                id="certInput"
+                accept="image/png,image/jpeg,image/webp"
+              />
+              <div class="actions">
+                <button id="certUpload">
+                  <svg aria-hidden="true"><use href="#up" /></svg>Upload image
+                </button>
+                <button id="certCity">
+                  <svg aria-hidden="true"><use href="#refresh" /></svg>Generate
+                  city
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="certSubmit">
+            <span role="status" id="certProgress"></span>
+            <button id="makeCert" disabled>Make certificate</button>
+          </div>
+        </section>
+        <div id="workspace" tabindex="-1" hidden>
+          <div class="heading">
+            <div>
+              <h2 id="title">Hide a secret</h2>
+              <p id="intro"></p>
+              <a href="#survival" id="quickRisk"
+                >See which edits can destroy a message</a
+              >
+            </div>
+            <button id="reset">Clear all</button>
+          </div>
+          <div class="layout">
+            <section class="visual">
+              <h2 id="visualTitle">Cover image</h2>
+              <button id="drop">
+                <span id="empty"
+                  ><i class="interference" aria-hidden="true"></i
+                  ><svg><use href="#up" /></svg>Choose an image or drop it
+                  here<small>PNG, JPEG or WebP · Up to 20 MB</small></span
+                ><canvas id="preview" hidden></canvas>
+              </button>
+              <input
+                id="cover"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+              />
+              <p class="meta" id="coverInfo"></p>
+              <div class="row" id="imageActions">
+                <button id="make">
+                  <svg><use href="#refresh" /></svg>Generate city
+                </button>
+                <button id="upload">
+                  <svg><use href="#up" /></svg>Upload image
+                </button>
+              </div>
+            </section>
+            <section class="editor">
+              <h2 id="editorTitle">Hidden content</h2>
+              <div id="payload">
+                <input type="file" id="payloadFile" hidden />
+                <button id="importFile">
+                  <svg aria-hidden="true"><use href="#up" /></svg>Choose file
+                </button>
+                <p id="message" class="meta"></p>
+                <small id="media"
+                  >Certificate (.p7b), signed or encrypted message (.cms),
+                  public key (.der or .pem) or raw file (.bin)</small
+                >
+              </div>
+              <div id="certPass">
+                <a id="certLink">View certificate →</a>
+                <div id="savedSecrets" hidden>
+                  <label for="savedPhrase">Use a saved passphrase</label>
+                  <select id="savedPhrase"></select>
+                </div>
+                <button id="freshPhrase">Generate passphrase</button>
+              </div>
+              <label for="key">Passphrase</label>
+              <div class="row">
+                <input
+                  type="password"
+                  id="key"
+                  autocomplete="off"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  placeholder="Enter a passphrase"
+                /><button id="show">Show</button>
+              </div>
+              <div class="tools">
+                <button id="copy">Copy passphrase</button>
+              </div>
+              <small id="hint"></small>
+              <button id="go" class="primary">Degen Encrypt</button>
+              <p id="imageStatus" role="status"></p>
+              <div id="result" hidden>
+                <b id="label"></b>
+                <pre id="content" hidden></pre>
+                <div class="downloads">
+                  <a class="download" id="download"></a>
+                  <a class="download" id="jpeg" hidden></a>
+                </div>
+              </div>
+            </section>
+            <section class="risk" id="survival">
+              <h2>
+                <span data-text="Message survival">Message survival</span>
+              </h2>
+              <div id="before">
+                <h3>
+                  <svg><use href="#warn" /></svg>Edits can destroy the message
+                </h3>
+                <p>
+                  Send the original PNG as a file. A social app may resize your
+                  image without asking.
+                </p>
+                <div class="testline">
+                  <span>Cropping</span><b class="error">High risk</b>
+                </div>
+                <div class="testline">
+                  <span>Resizing</span><b class="error">High risk</b>
+                </div>
+                <div class="testline">
+                  <span>Screenshots</span><b class="error">High risk</b>
+                </div>
+                <div class="testline">
+                  <span>JPEG compression</span><b class="caution">Varies</b>
+                </div>
+                <div class="testline">
+                  <span>Original file</span><b class="pass">Best choice</b>
+                </div>
+                <p id="explain">
+                  Hide a message to test which edits it survives.
+                </p>
+              </div>
+              <div id="after" hidden>
+                <p id="verdict" role="status"></p>
+                <div id="liveRows"></div>
+                <div id="wrongKey"></div>
+                <small
+                  >Lost means the edited copy could not be decoded. Keep the
+                  original. Screenshots and social uploads are untested.</small
+                >
+              </div>
+              <button id="retest" hidden>
+                Repeat tests <svg><use href="#refresh" /></svg>
+              </button>
+            </section>
+          </div>
+        </div>
+        <footer>
+          <a
+            class="sourceLink"
+            href="https://github.com/OR13/didme.me"
+            target="_blank"
+            rel="noopener noreferrer"
+            >View source <span aria-hidden="true">↗</span></a
+          >
+        </footer>
+      </div>
+    </div>
+  </main>
+  <template id="signView">
+    <div class="signGrid">
+      <div>
+        <h3>01 / Content</h3>
+        <div class="signChoices">
+          <label
+            ><input
+              type="radio"
+              name="signSource"
+              value="text"
+              checked
+            />Text</label
+          >
+          <label
+            ><input type="radio" name="signSource" value="file" />Upload
+            file</label
+          >
+        </div>
+        <textarea
+          id="signText"
+          aria-label="Text to sign"
+          rows="5"
+          placeholder="Enter text to sign"
+          maxlength="65536"
+        ></textarea>
+        <input id="signFile" type="file" hidden aria-label="File to sign" />
+        <h3>02 / Passphrase</h3>
+        <div class="signChoices">
+          <select
+            id="signPhrase"
+            aria-label="Signature image passphrase"
+          ></select>
+          <button id="signNewPhrase">Generate</button>
+        </div>
+      </div>
+      <div>
+        <h3>03 / Image</h3>
+        <div class="signCover">
+          <canvas id="signPreview" hidden></canvas>
+          <span>Choose a carrier image</span>
+        </div>
+        <div class="signChoices">
+          <button id="signUpload">Upload image</button>
+          <button id="signCity">Generate city</button>
+        </div>
+        <input
+          type="file"
+          id="signImage"
+          accept="image/png,image/jpeg,image/webp"
+          hidden
+        />
+      </div>
+    </div>
+    <p class="notice">
+      The image hides the signature. The vault keeps an encrypted copy of the
+      original for verification.
+    </p>
+    <div id="signStatus" role="status"></div>
+    <button id="signSubmit" disabled>Sign</button>
+  </template>
+  <script>
+    /*BUNDLE*/
+  </script>
+</html>
